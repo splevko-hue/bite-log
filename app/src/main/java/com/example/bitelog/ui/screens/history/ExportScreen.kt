@@ -101,7 +101,7 @@ fun ExportScreen(
                             fontWeight = FontWeight.Medium
                         )
                         Spacer(modifier = Modifier.height(4.dp))
-                        listOf("meals.csv — food items with nutrition", "wellbeing.csv — daily scores", "allergy.csv — episodes & duration").forEach {
+                        listOf("meals.csv — food items with nutrition", "wellbeing.csv — daily scores", "allergy.csv — reactions, symptoms & notes").forEach {
                             Text("• $it", style = MaterialTheme.typography.bodyMedium, color = OnSurfaceVariant)
                         }
                     }

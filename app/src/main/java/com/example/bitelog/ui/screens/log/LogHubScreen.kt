@@ -421,11 +421,15 @@ private fun RecentActivityCard(
         }
         is HistoryEntry.WellbeingEntry -> {
             val wb = entry.entry
-            val avg = listOf(wb.stress, wb.energy, wb.sleepQuality, wb.mood,
-                wb.generalWellbeing, wb.physicalActivity, wb.outdoorExposure).average()
+            // Averaging would mix scales that point in opposite directions (high stress is bad), so show key ones.
+            val summary = listOfNotNull(
+                wb.mood?.let { "Mood $it" },
+                wb.energy?.let { "Energy $it" },
+                wb.stress?.let { "Stress $it" }
+            ).joinToString(" · ").ifEmpty { "${wb.scores.count { it != null }} of 7 rated" }
             RecentCardData(
                 Secondary, Icons.Filled.FavoriteBorder, "Wellbeing",
-                "Avg score ${"%.1f".format(avg)}/5",
+                summary,
                 DateUtils.formatTimestamp(wb.timestamp, context)
             )
         }
@@ -440,7 +444,7 @@ private fun RecentActivityCard(
             } else {
                 RecentCardData(
                     ErrorAllergy, Icons.Filled.Warning, "Allergy",
-                    "Severity ${ep.severity}/5",
+                    (listOf("${severityLabel(ep.severity)} ${ep.severity}/5") + ep.symptomList).joinToString(" · "),
                     DateUtils.formatTimestamp(ep.startTime, context)
                 )
             }

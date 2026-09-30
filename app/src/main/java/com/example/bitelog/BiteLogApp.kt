@@ -36,6 +36,31 @@ class BiteLogApp : Application() {
             "bitelog.db"
         )
         .addMigrations(
+            object : Migration(7, 8) {
+                override fun migrate(db: SupportSQLiteDatabase) {
+                    // SQLite can't drop NOT NULL in place, so rebuild the table to make scores optional.
+                    db.execSQL(
+                        """CREATE TABLE wellbeing_entries_new (
+                            id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                            timestamp INTEGER NOT NULL,
+                            stress INTEGER, energy INTEGER, sleepQuality INTEGER, mood INTEGER,
+                            generalWellbeing INTEGER, physicalActivity INTEGER, outdoorExposure INTEGER
+                        )"""
+                    )
+                    db.execSQL(
+                        """INSERT INTO wellbeing_entries_new
+                            SELECT id, timestamp, stress, energy, sleepQuality, mood,
+                                   generalWellbeing, physicalActivity, outdoorExposure
+                            FROM wellbeing_entries"""
+                    )
+                    db.execSQL("DROP TABLE wellbeing_entries")
+                    db.execSQL("ALTER TABLE wellbeing_entries_new RENAME TO wellbeing_entries")
+
+                    db.execSQL("ALTER TABLE allergy_episodes ADD COLUMN symptoms TEXT")
+                    db.execSQL("ALTER TABLE allergy_episodes ADD COLUMN notes TEXT")
+                    db.execSQL("ALTER TABLE allergy_episodes ADD COLUMN tookMedication INTEGER NOT NULL DEFAULT 0")
+                }
+            },
             object : Migration(6, 7) {
                 override fun migrate(db: SupportSQLiteDatabase) {
                     db.execSQL("ALTER TABLE products ADD COLUMN servingGrams REAL")

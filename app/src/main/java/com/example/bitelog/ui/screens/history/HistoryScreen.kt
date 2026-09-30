@@ -24,6 +24,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.bitelog.data.db.entities.AllergyEpisode
 import com.example.bitelog.data.db.entities.WellbeingEntry
 import com.example.bitelog.data.db.relations.MealLogWithItems
+import com.example.bitelog.ui.screens.log.severityLabel
 import com.example.bitelog.ui.screens.log.wellbeingDimensions
 import com.example.bitelog.ui.theme.*
 import com.example.bitelog.ui.viewmodels.HistoryEntry
@@ -264,10 +265,7 @@ private fun MealCard(mealWithItems: MealLogWithItems, onClick: () -> Unit) {
 @Composable
 private fun WellbeingCard(entry: WellbeingEntry, onClick: () -> Unit) {
     val context = LocalContext.current
-    val scores = listOf(
-        entry.stress, entry.energy, entry.sleepQuality, entry.mood,
-        entry.generalWellbeing, entry.physicalActivity, entry.outdoorExposure
-    )
+    val scores = entry.scores
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -311,23 +309,24 @@ private fun WellbeingCard(entry: WellbeingEntry, onClick: () -> Unit) {
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
+                        val color = if (score != null) dimension.color else OnSurfaceVariant.copy(alpha = 0.4f)
                         Icon(
                             dimension.icon,
                             contentDescription = dimension.label,
-                            tint = dimension.color,
+                            tint = color,
                             modifier = Modifier.size(16.dp)
                         )
                         Box(
                             modifier = Modifier
                                 .size(28.dp)
                                 .clip(CircleShape)
-                                .background(dimension.color.copy(alpha = 0.3f)),
+                                .background(color.copy(alpha = if (score != null) 0.3f else 0.1f)),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
-                                score.toString(),
+                                score?.toString() ?: "–",
                                 style = MaterialTheme.typography.labelLarge,
-                                color = dimension.color,
+                                color = color,
                                 fontWeight = FontWeight.Bold
                             )
                         }
@@ -359,6 +358,7 @@ private fun AllergyCard(episode: AllergyEpisode, onClick: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Row(
+                modifier = Modifier.weight(1f),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
@@ -368,7 +368,7 @@ private fun AllergyCard(episode: AllergyEpisode, onClick: () -> Unit) {
                         .clip(CircleShape)
                         .background(accentColor)
                 )
-                Column {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
                         if (noReaction) "All Clear" else "Allergy",
                         style = MaterialTheme.typography.titleMedium,
@@ -380,6 +380,22 @@ private fun AllergyCard(episode: AllergyEpisode, onClick: () -> Unit) {
                         style = MaterialTheme.typography.bodyMedium,
                         color = OnSurfaceVariant
                     )
+                    val details = buildList {
+                        addAll(episode.symptomList)
+                        if (episode.tookMedication) add("took medication")
+                    }
+                    if (details.isNotEmpty()) {
+                        Text(details.joinToString(", "), style = MaterialTheme.typography.bodyMedium, color = OnBackground)
+                    }
+                    episode.notes?.let {
+                        Text(
+                            it,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = OnSurfaceVariant,
+                            maxLines = 2,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                        )
+                    }
                 }
             }
             Surface(
@@ -387,7 +403,7 @@ private fun AllergyCard(episode: AllergyEpisode, onClick: () -> Unit) {
                 color = accentColor.copy(alpha = 0.2f)
             ) {
                 Text(
-                    if (noReaction) "No reaction" else "Severity ${episode.severity}/5",
+                    if (noReaction) "No reaction" else "${severityLabel(episode.severity)} · ${episode.severity}/5",
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                     style = MaterialTheme.typography.bodyMedium,
                     color = accentColor,

@@ -12,6 +12,8 @@ import java.util.concurrent.TimeUnit
 
 object CsvExporter {
 
+    private fun csvText(value: String) = "\"" + value.replace("\"", "\"\"") + "\""
+
     fun exportAndShare(
         context: Context,
         meals: List<MealLogWithItems>,
@@ -84,22 +86,20 @@ object CsvExporter {
             writer.write("timestamp,stress,energy,sleep_quality,mood,general_wellbeing,physical_activity,outdoor_exposure\n")
             for (entry in entries) {
                 val timestamp = DateUtils.formatDateTime(entry.timestamp, context)
-                writer.write("\"$timestamp\",${entry.stress},${entry.energy},${entry.sleepQuality},${entry.mood},${entry.generalWellbeing},${entry.physicalActivity},${entry.outdoorExposure}\n")
+                writer.write("\"$timestamp\"," + entry.scores.joinToString(",") { it?.toString() ?: "" } + "\n")
             }
         }
     }
 
     private fun writeAllergyCsv(file: File, episodes: List<AllergyEpisode>, context: Context) {
         file.bufferedWriter().use { writer ->
-            writer.write("start_time,end_time,severity,duration_hours\n")
+            writer.write("start_time,severity,symptoms,took_medication,notes\n")
             for (episode in episodes) {
                 val startTime = DateUtils.formatDateTime(episode.startTime, context)
-                val endTime = episode.endTime?.let { DateUtils.formatDateTime(it, context) } ?: ""
-                val duration = if (episode.endTime != null) {
-                    val diffMillis = episode.endTime - episode.startTime
-                    "%.2f".format(diffMillis / 3600000.0)
-                } else ""
-                writer.write("\"$startTime\",\"$endTime\",${episode.severity},$duration\n")
+                writer.write(
+                    "${csvText(startTime)},${episode.severity},${csvText(episode.symptomList.joinToString("; "))}," +
+                        "${episode.tookMedication},${csvText(episode.notes.orEmpty())}\n"
+                )
             }
         }
     }

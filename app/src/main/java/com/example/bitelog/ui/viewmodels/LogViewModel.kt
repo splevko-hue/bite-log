@@ -100,20 +100,19 @@ class LogViewModel(private val repository: BiteLogRepository) : ViewModel() {
     suspend fun getAllergyEpisodeById(id: Long): AllergyEpisode? =
         repository.getEpisodeById(id)
 
-    fun logAllergyPoint(severity: Int, timestamp: Long) {
+    fun insertAllergyEpisode(episode: AllergyEpisode) {
         viewModelScope.launch {
-            val episode = AllergyEpisode(startTime = timestamp, severity = severity)
             val id = repository.insertAllergyEpisode(episode)
-            val message = if (severity == 0) "All clear logged" else "Reaction logged"
+            val message = if (episode.severity == 0) "All clear logged" else "Reaction logged"
             _saveEvents.tryEmit(SaveEvent(message) {
                 viewModelScope.launch { repository.deleteAllergyEpisode(episode.copy(id = id)) }
             })
         }
     }
 
-    fun updateAllergyPoint(id: Long, severity: Int, timestamp: Long) {
+    fun updateAllergyEpisode(episode: AllergyEpisode) {
         viewModelScope.launch {
-            repository.updateAllergyEpisode(AllergyEpisode(id = id, startTime = timestamp, severity = severity))
+            repository.updateAllergyEpisode(episode)
             _saveEvents.tryEmit(SaveEvent("Allergy entry updated"))
         }
     }
