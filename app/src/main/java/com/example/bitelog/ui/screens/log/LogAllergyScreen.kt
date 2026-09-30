@@ -1,6 +1,7 @@
 package com.example.bitelog.ui.screens.log
 
 import com.example.bitelog.ui.components.DateTimePickerRow
+import com.example.bitelog.ui.components.rememberConfirmHaptic
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -32,6 +33,7 @@ fun LogAllergyScreen(
     var selectedSeverity by remember { mutableStateOf(0) }
     var selectedTimestamp by remember { mutableStateOf(System.currentTimeMillis()) }
     var loaded by remember { mutableStateOf(!isEditing) }
+    val confirmHaptic = rememberConfirmHaptic()
 
     LaunchedEffect(episodeId) {
         if (episodeId != null) {
@@ -219,6 +221,7 @@ fun LogAllergyScreen(
 
             Button(
                 onClick = {
+                    confirmHaptic()
                     if (isEditing && episodeId != null) {
                         logViewModel.updateAllergyPoint(episodeId, selectedSeverity, selectedTimestamp)
                     } else {

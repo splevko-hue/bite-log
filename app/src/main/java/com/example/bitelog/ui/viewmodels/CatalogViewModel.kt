@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.bitelog.data.db.entities.Product
+import com.example.bitelog.data.db.relations.RecentProduct
 import com.example.bitelog.data.repository.BiteLogRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.*
@@ -22,6 +23,11 @@ class CatalogViewModel(private val repository: BiteLogRepository) : ViewModel() 
             else repository.searchProducts(query)
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val recentProducts: StateFlow<List<RecentProduct>> = repository.getRecentProducts(8)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    suspend fun createProduct(product: Product): Long = repository.insertProduct(product)
 
     fun setSearchQuery(query: String) {
         _searchQuery.value = query

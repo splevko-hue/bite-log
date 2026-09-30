@@ -1,6 +1,11 @@
 package com.example.bitelog.navigation
 
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.flow.collectLatest
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
@@ -24,9 +29,23 @@ import com.example.bitelog.ui.viewmodels.*
 fun NavGraph(
     navController: NavHostController,
     repository: BiteLogRepository,
+    snackbarHostState: SnackbarHostState,
     modifier: Modifier = Modifier
 ) {
     val logViewModel: LogViewModel = viewModel(factory = LogViewModel.Factory(repository))
+
+    LaunchedEffect(logViewModel) {
+        // collectLatest: a newer save replaces the snackbar of the previous one.
+        logViewModel.saveEvents.collectLatest { event ->
+            snackbarHostState.currentSnackbarData?.dismiss()
+            val result = snackbarHostState.showSnackbar(
+                message = event.message,
+                actionLabel = if (event.undo != null) "Undo" else null,
+                duration = SnackbarDuration.Short
+            )
+            if (result == SnackbarResult.ActionPerformed) event.undo?.invoke()
+        }
+    }
     val historyViewModel: HistoryViewModel = viewModel(factory = HistoryViewModel.Factory(repository))
     val nutritionViewModel: NutritionViewModel = viewModel(factory = NutritionViewModel.Factory(repository))
     val catalogViewModel: CatalogViewModel = viewModel(factory = CatalogViewModel.Factory(repository))

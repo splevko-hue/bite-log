@@ -31,6 +31,10 @@ interface MealLogDao {
     fun getAllMealLogsWithItems(): Flow<List<MealLogWithItems>>
 
     @Transaction
+    @Query("SELECT * FROM meal_logs ORDER BY timestamp DESC LIMIT :limit")
+    fun getRecentMealLogsWithItems(limit: Int): Flow<List<MealLogWithItems>>
+
+    @Transaction
     @Query("SELECT * FROM meal_logs WHERE timestamp BETWEEN :startTime AND :endTime ORDER BY timestamp DESC")
     suspend fun getMealLogsWithItemsInRange(startTime: Long, endTime: Long): List<MealLogWithItems>
 

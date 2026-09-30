@@ -16,6 +16,7 @@ data class Product(
     val sugarPer100g: Double? = null,
     val fiberPer100g: Double? = null,
     val category: String? = null,
+    val servingGrams: Double? = null,
     // Archived instead of deleted so past meals keep their nutrition data.
     @ColumnInfo(defaultValue = "0") val isArchived: Boolean = false
 )

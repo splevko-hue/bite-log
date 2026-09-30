@@ -41,6 +41,14 @@ object DateUtils {
     fun formatTime(millis: Long, context: Context): String = timeOnlyFormat(context).format(Date(millis))
     fun formatDateTime(millis: Long, context: Context): String = fullDateTimeFormat(context).format(Date(millis))
 
+    fun mealLabel(millis: Long): String =
+        when (Calendar.getInstance().apply { timeInMillis = millis }.get(Calendar.HOUR_OF_DAY)) {
+            in 5..10 -> "Breakfast"
+            in 11..16 -> "Lunch"
+            in 18..23 -> "Dinner"
+            else -> "Snack"
+        }
+
     fun formatDurationHours(startMillis: Long, endMillis: Long): String {
         val diff = endMillis - startMillis
         val hours = TimeUnit.MILLISECONDS.toHours(diff)

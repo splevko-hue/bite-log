@@ -224,7 +224,7 @@ private fun MealCard(mealWithItems: MealLogWithItems, onClick: () -> Unit) {
             }
 
             Text(
-                "Meal",
+                DateUtils.mealLabel(mealWithItems.mealLog.timestamp),
                 style = MaterialTheme.typography.titleMedium,
                 color = OnBackground,
                 fontWeight = FontWeight.SemiBold

@@ -337,7 +337,7 @@ private fun MealContributionCard(meal: MealLogWithItems) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    DateUtils.formatTimestamp(meal.mealLog.timestamp, context),
+                    "${DateUtils.mealLabel(meal.mealLog.timestamp)} · ${DateUtils.formatTime(meal.mealLog.timestamp, context)}",
                     style = MaterialTheme.typography.bodyMedium,
                     color = OnSurfaceVariant
                 )

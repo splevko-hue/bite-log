@@ -3,6 +3,7 @@ package com.example.bitelog.data.repository
 import com.example.bitelog.data.db.dao.*
 import com.example.bitelog.data.db.entities.*
 import com.example.bitelog.data.db.relations.MealLogWithItems
+import com.example.bitelog.data.db.relations.RecentProduct
 import kotlinx.coroutines.flow.Flow
 
 class BiteLogRepository(
@@ -18,12 +19,15 @@ class BiteLogRepository(
     suspend fun getProductById(id: Long): Product? = productDao.getProductById(id)
     suspend fun insertProduct(product: Product): Long = productDao.insert(product)
     suspend fun updateProduct(product: Product) = productDao.update(product)
+    fun getRecentProducts(limit: Int): Flow<List<RecentProduct>> = productDao.getRecentProducts(limit)
     suspend fun archiveProduct(id: Long) = productDao.setArchived(id, true)
     suspend fun restoreProduct(id: Long) = productDao.setArchived(id, false)
 
     // MealLogs
     fun getAllMealLogs(): Flow<List<MealLog>> = mealLogDao.getAllMealLogs()
     fun getAllMealLogsWithItems(): Flow<List<MealLogWithItems>> = mealLogDao.getAllMealLogsWithItems()
+    fun getRecentMealLogsWithItems(limit: Int): Flow<List<MealLogWithItems>> =
+        mealLogDao.getRecentMealLogsWithItems(limit)
     suspend fun getMealLogWithItems(id: Long): MealLogWithItems? = mealLogDao.getMealLogWithItems(id)
     suspend fun getMealLogsWithItemsInRange(startTime: Long, endTime: Long): List<MealLogWithItems> =
         mealLogDao.getMealLogsWithItemsInRange(startTime, endTime)

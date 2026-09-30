@@ -13,4 +13,10 @@ data class MealLogWithItems(
         entity = FoodItem::class
     )
     val items: List<FoodItemWithProduct>
-)
+) {
+    val totalCalories: Double
+        get() = items.sumOf { item ->
+            (item.product?.caloriesPer100g ?: item.foodItem.caloriesPer100g ?: 0.0) *
+                (item.foodItem.weightGrams ?: 0.0) / 100.0
+        }
+}

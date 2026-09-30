@@ -46,10 +46,12 @@ fun MainScreen(app: BiteLogApp) {
 
     val topLevelRoutes = bottomNavItems.map { it.route }
     val showBottomBar = currentRoute in topLevelRoutes
+    val snackbarHostState = remember { SnackbarHostState() }
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         containerColor = Background,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
             AnimatedVisibility(
                 visible = showBottomBar,
@@ -96,6 +98,7 @@ fun MainScreen(app: BiteLogApp) {
         NavGraph(
             navController = navController,
             repository = app.repository,
+            snackbarHostState = snackbarHostState,
             modifier = Modifier.padding(paddingValues)
         )
     }

@@ -57,6 +57,7 @@ fun AddEditProductScreen(
     var carbs by remember(existingProduct) { mutableStateOf(existingProduct?.carbsPer100g?.toString() ?: "") }
     var sugar by remember(existingProduct) { mutableStateOf(existingProduct?.sugarPer100g?.toString() ?: "") }
     var fiber by remember(existingProduct) { mutableStateOf(existingProduct?.fiberPer100g?.toString() ?: "") }
+    var serving by remember(existingProduct) { mutableStateOf(existingProduct?.servingGrams?.toString() ?: "") }
     var nameError by remember { mutableStateOf(false) }
     var categoryExpanded by remember { mutableStateOf(false) }
     var isScanning by remember { mutableStateOf(false) }
@@ -190,6 +191,8 @@ fun AddEditProductScreen(
                 }
             }
 
+            NumericField("Serving size (g, optional)", serving) { serving = it }
+
             HorizontalDivider(color = Color(0xFF2A2A3A))
 
             Row(
@@ -261,7 +264,9 @@ fun AddEditProductScreen(
                         saturatedFatPer100g = saturatedFat.toDecimalOrNull(),
                         carbsPer100g = carbs.toDecimalOrNull(),
                         sugarPer100g = sugar.toDecimalOrNull(),
-                        fiberPer100g = fiber.toDecimalOrNull()
+                        fiberPer100g = fiber.toDecimalOrNull(),
+                        servingGrams = serving.toDecimalOrNull(),
+                        isArchived = existingProduct?.isArchived ?: false
                     )
                     catalogViewModel.saveProduct(product)
                     onBack()

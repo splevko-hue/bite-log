@@ -1,6 +1,7 @@
 package com.example.bitelog.ui.screens.log
 
 import com.example.bitelog.ui.components.DateTimePickerRow
+import com.example.bitelog.ui.components.rememberConfirmHaptic
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -53,6 +54,7 @@ fun LogWellbeingScreen(
     val context = LocalContext.current
     var selectedTimestamp by remember { mutableStateOf(System.currentTimeMillis()) }
     val scores = remember { mutableStateListOf(3, 3, 3, 3, 3, 3, 3) }
+    val confirmHaptic = rememberConfirmHaptic()
 
     LaunchedEffect(wellbeingEntryId) {
         if (wellbeingEntryId != null) {
@@ -122,6 +124,7 @@ fun LogWellbeingScreen(
                         physicalActivity = scores[5],
                         outdoorExposure = scores[6]
                     )
+                    confirmHaptic()
                     if (isEditing) logViewModel.updateWellbeingEntry(entry)
                     else logViewModel.insertWellbeingEntry(entry)
                     onBack()

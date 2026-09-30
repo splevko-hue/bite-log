@@ -30,7 +30,36 @@ object RestaurantPresets {
         fiberPer100g = fiber
     )
 
-    val all = listOf(
+    // Typical single portion in grams — rough restaurant averages, same caveat as the nutrition values.
+    val servingGrams: Map<String, Double> = mapOf(
+        "Big Mac (generic)" to 215.0, "Cheeseburger" to 120.0, "Double Cheeseburger" to 165.0,
+        "Chicken Burger" to 200.0, "Veggie Burger" to 190.0, "Fish Burger" to 140.0,
+        // Pizza: one slice of a medium pizza
+        "Margherita Pizza" to 110.0, "Pepperoni Pizza" to 110.0, "4 Cheese Pizza" to 110.0,
+        "Veggie Pizza" to 110.0, "BBQ Chicken Pizza" to 110.0, "Hawaiian Pizza" to 110.0,
+        "Spaghetti Carbonara" to 350.0, "Spaghetti Bolognese" to 400.0, "Penne Arrabiata" to 350.0,
+        "Pasta Alfredo" to 350.0, "Lasagna" to 350.0, "Pasta Primavera" to 350.0,
+        "California Roll" to 220.0, "Salmon Nigiri" to 70.0, "Tuna Roll" to 130.0,
+        "Cucumber Roll" to 120.0, "Salmon Sashimi" to 100.0, "Prawn Tempura Roll" to 250.0,
+        "Club Sandwich" to 250.0, "BLT Sandwich" to 180.0, "Chicken Caesar Wrap" to 250.0,
+        "Tuna Sandwich" to 200.0, "Veggie Wrap" to 230.0, "Ham & Cheese Sandwich" to 170.0,
+        "French Fries" to 115.0, "Onion Rings" to 120.0, "Chicken Nuggets" to 100.0,
+        "Hot Dog with Bun" to 150.0, "Chicken Wings (fried)" to 180.0, "Mozzarella Sticks" to 120.0,
+        "Chicken Burrito" to 350.0, "Beef Taco" to 100.0, "Chicken Quesadilla" to 200.0,
+        "Nachos with Cheese" to 250.0, "Guacamole" to 60.0,
+        "Fried Rice" to 300.0, "Pad Thai" to 350.0, "Spring Roll (fried)" to 60.0,
+        "Sweet & Sour Chicken" to 300.0, "Ramen (broth + noodles)" to 600.0,
+        "Fried Dumplings" to 150.0, "Dim Sum Har Gow" to 100.0,
+        "Chicken Tikka Masala" to 350.0, "Butter Chicken" to 350.0, "Chicken Biryani" to 400.0,
+        "Naan Bread" to 90.0, "Palak Paneer" to 300.0, "Dal Tadka" to 300.0,
+        "Chicken Shawarma" to 300.0, "Doner Kebab" to 350.0, "Falafel" to 80.0,
+        "Shish Kebab (chicken)" to 200.0,
+        "Caesar Salad" to 300.0, "Greek Salad" to 300.0, "Nicoise Salad" to 350.0, "Coleslaw" to 100.0
+    )
+
+    val all get() = base.map { it.copy(servingGrams = servingGrams[it.name]) }
+
+    private val base = listOf(
         // ── Burgers ──────────────────────────────────────────────────────────
         p("Big Mac (generic)",        257.0, 12.0, 13.0,  5.0, 24.0,  5.0, 1.5),
         p("Cheeseburger",             263.0, 14.0, 12.0,  4.5, 26.0,  5.5, 1.2),

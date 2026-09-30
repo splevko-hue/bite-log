@@ -414,7 +414,7 @@ private fun RecentActivityCard(
             }
             val calText = if (totalCal > 0) " · ${"%.0f".format(totalCal)} kcal" else ""
             RecentCardData(
-                Primary, Icons.Filled.Restaurant, "Meal",
+                Primary, Icons.Filled.Restaurant, DateUtils.mealLabel(meal.mealLog.timestamp),
                 "$itemNames$more$calText",
                 DateUtils.formatTimestamp(meal.mealLog.timestamp, context)
             )
