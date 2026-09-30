@@ -13,7 +13,7 @@ import com.example.bitelog.data.db.entities.*
         WellbeingEntry::class,
         AllergyEpisode::class
     ],
-    version = 5,
+    version = 6,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {

@@ -15,10 +15,18 @@ class BiteLogApp : Application() {
     override fun onCreate() {
         super.onCreate()
         CoroutineScope(Dispatchers.IO).launch {
-            if (database.productDao().countByCategory("restaurant") == 0) {
-                database.productDao().insertAll(RestaurantPresets.all)
+            val prefs = getSharedPreferences("bitelog", MODE_PRIVATE)
+            if (!prefs.getBoolean(KEY_PRESETS_SEEDED, false)) {
+                if (database.productDao().countByCategory("restaurant") == 0) {
+                    database.productDao().insertAll(RestaurantPresets.all)
+                }
+                prefs.edit().putBoolean(KEY_PRESETS_SEEDED, true).apply()
             }
         }
+    }
+
+    private companion object {
+        const val KEY_PRESETS_SEEDED = "restaurant_presets_seeded"
     }
 
     val database: AppDatabase by lazy {
@@ -28,6 +36,11 @@ class BiteLogApp : Application() {
             "bitelog.db"
         )
         .addMigrations(
+            object : Migration(5, 6) {
+                override fun migrate(db: SupportSQLiteDatabase) {
+                    db.execSQL("ALTER TABLE products ADD COLUMN isArchived INTEGER NOT NULL DEFAULT 0")
+                }
+            },
             object : Migration(4, 5) {
                 override fun migrate(db: SupportSQLiteDatabase) {
                     db.execSQL("ALTER TABLE food_items ADD COLUMN caloriesPer100g REAL")

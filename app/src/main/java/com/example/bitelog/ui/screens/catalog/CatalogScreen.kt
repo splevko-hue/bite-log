@@ -1,9 +1,5 @@
 package com.example.bitelog.ui.screens.catalog
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -24,6 +20,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.bitelog.data.db.entities.Product
 import com.example.bitelog.ui.theme.*
 import com.example.bitelog.ui.viewmodels.CatalogViewModel
+import kotlinx.coroutines.launch
 
 fun categoryColor(category: String?): Color = when (category?.lowercase()) {
     "fruit" -> CategoryFruit
@@ -45,6 +42,20 @@ fun CatalogScreen(
     val products by catalogViewModel.products.collectAsStateWithLifecycle()
     val searchQuery by catalogViewModel.searchQuery.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+
+    val onDelete: (Product) -> Unit = { product ->
+        catalogViewModel.archiveProduct(product)
+        scope.launch {
+            snackbarHostState.currentSnackbarData?.dismiss()
+            val result = snackbarHostState.showSnackbar(
+                message = "${product.name} deleted",
+                actionLabel = "Undo",
+                duration = SnackbarDuration.Short
+            )
+            if (result == SnackbarResult.ActionPerformed) catalogViewModel.restoreProduct(product)
+        }
+    }
 
     val grouped = products.groupBy { it.category?.lowercase() ?: "other" }
         .toSortedMap()
@@ -142,47 +153,11 @@ fun CatalogScreen(
                                 items = categoryProducts,
                                 key = { "product_${it.id}" }
                             ) { product ->
-                                var dismissed by remember { mutableStateOf(false) }
-                                AnimatedVisibility(
-                                    visible = !dismissed,
-                                    exit = fadeOut(tween(300)) + shrinkVertically(tween(300))
-                                ) {
-                                    SwipeToDismissBox(
-                                        state = rememberSwipeToDismissBoxState(
-                                            confirmValueChange = { value ->
-                                                if (value == SwipeToDismissBoxValue.EndToStart) {
-                                                    dismissed = true
-                                                    catalogViewModel.deleteProduct(product)
-                                                    true
-                                                } else false
-                                            }
-                                        ),
-                                        backgroundContent = {
-                                            Box(
-                                                modifier = Modifier
-                                                    .fillMaxSize()
-                                                    .clip(RoundedCornerShape(12.dp))
-                                                    .background(ErrorAllergy.copy(alpha = 0.2f)),
-                                                contentAlignment = Alignment.CenterEnd
-                                            ) {
-                                                Row(
-                                                    modifier = Modifier.padding(end = 20.dp),
-                                                    verticalAlignment = Alignment.CenterVertically,
-                                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                                ) {
-                                                    Text("Delete", color = ErrorAllergy, style = MaterialTheme.typography.labelLarge)
-                                                    Icon(Icons.Filled.Delete, contentDescription = "Delete", tint = ErrorAllergy)
-                                                }
-                                            }
-                                        },
-                                        enableDismissFromStartToEnd = false
-                                    ) {
-                                        ProductItem(
-                                            product = product,
-                                            onClick = { onEditProduct(product.id) }
-                                        )
-                                    }
-                                }
+                                SwipeableProductItem(
+                                    product = product,
+                                    onClick = { onEditProduct(product.id) },
+                                    onDelete = { onDelete(product) }
+                                )
                             }
                         }
                     } else {
@@ -190,51 +165,54 @@ fun CatalogScreen(
                             items = products,
                             key = { "product_${it.id}" }
                         ) { product ->
-                            var dismissed by remember { mutableStateOf(false) }
-                            AnimatedVisibility(
-                                visible = !dismissed,
-                                exit = fadeOut(tween(300)) + shrinkVertically(tween(300))
-                            ) {
-                                SwipeToDismissBox(
-                                    state = rememberSwipeToDismissBoxState(
-                                        confirmValueChange = { value ->
-                                            if (value == SwipeToDismissBoxValue.EndToStart) {
-                                                dismissed = true
-                                                catalogViewModel.deleteProduct(product)
-                                                true
-                                            } else false
-                                        }
-                                    ),
-                                    backgroundContent = {
-                                        Box(
-                                            modifier = Modifier
-                                                .fillMaxSize()
-                                                .clip(RoundedCornerShape(12.dp))
-                                                .background(ErrorAllergy.copy(alpha = 0.2f)),
-                                            contentAlignment = Alignment.CenterEnd
-                                        ) {
-                                            Icon(
-                                                Icons.Filled.Delete,
-                                                contentDescription = "Delete",
-                                                tint = ErrorAllergy,
-                                                modifier = Modifier.padding(end = 24.dp)
-                                            )
-                                        }
-                                    },
-                                    enableDismissFromStartToEnd = false
-                                ) {
-                                    ProductItem(
-                                        product = product,
-                                        onClick = { onEditProduct(product.id) }
-                                    )
-                                }
-                            }
+                            SwipeableProductItem(
+                                product = product,
+                                onClick = { onEditProduct(product.id) },
+                                onDelete = { onDelete(product) }
+                            )
                         }
                     }
                     item { Spacer(modifier = Modifier.height(80.dp)) }
                 }
             }
         }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SwipeableProductItem(product: Product, onClick: () -> Unit, onDelete: () -> Unit) {
+    SwipeToDismissBox(
+        modifier = Modifier.padding(vertical = 3.dp),
+        state = rememberSwipeToDismissBoxState(
+            confirmValueChange = { value ->
+                if (value == SwipeToDismissBoxValue.EndToStart) {
+                    onDelete()
+                    true
+                } else false
+            }
+        ),
+        backgroundContent = {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(ErrorAllergy.copy(alpha = 0.2f)),
+                contentAlignment = Alignment.CenterEnd
+            ) {
+                Row(
+                    modifier = Modifier.padding(end = 20.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text("Delete", color = ErrorAllergy, style = MaterialTheme.typography.labelLarge)
+                    Icon(Icons.Filled.Delete, contentDescription = "Delete", tint = ErrorAllergy)
+                }
+            }
+        },
+        enableDismissFromStartToEnd = false
+    ) {
+        ProductItem(product = product, onClick = onClick)
     }
 }
 
@@ -266,9 +244,7 @@ private fun CategoryHeader(category: String, color: Color) {
 @Composable
 private fun ProductItem(product: Product, onClick: () -> Unit) {
     Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 3.dp),
+        modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.cardColors(containerColor = SurfaceVariant),
         onClick = onClick

@@ -31,6 +31,7 @@ import com.example.bitelog.data.db.entities.Product
 import com.example.bitelog.ui.theme.*
 import com.example.bitelog.ui.viewmodels.CatalogViewModel
 import com.example.bitelog.utils.NutritionLabelScanner
+import com.example.bitelog.utils.toDecimalOrNull
 import java.io.File
 
 val categories = listOf("dairy", "grain", "meat", "fruit", "vegetable", "restaurant", "other")
@@ -254,13 +255,13 @@ fun AddEditProductScreen(
                         id = existingProduct?.id ?: 0L,
                         name = name.trim(),
                         category = category,
-                        caloriesPer100g = calories.toDoubleOrNull(),
-                        proteinPer100g = protein.toDoubleOrNull(),
-                        fatPer100g = fat.toDoubleOrNull(),
-                        saturatedFatPer100g = saturatedFat.toDoubleOrNull(),
-                        carbsPer100g = carbs.toDoubleOrNull(),
-                        sugarPer100g = sugar.toDoubleOrNull(),
-                        fiberPer100g = fiber.toDoubleOrNull()
+                        caloriesPer100g = calories.toDecimalOrNull(),
+                        proteinPer100g = protein.toDecimalOrNull(),
+                        fatPer100g = fat.toDecimalOrNull(),
+                        saturatedFatPer100g = saturatedFat.toDecimalOrNull(),
+                        carbsPer100g = carbs.toDecimalOrNull(),
+                        sugarPer100g = sugar.toDecimalOrNull(),
+                        fiberPer100g = fiber.toDecimalOrNull()
                     )
                     catalogViewModel.saveProduct(product)
                     onBack()

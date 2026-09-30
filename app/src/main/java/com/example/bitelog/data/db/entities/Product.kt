@@ -1,5 +1,6 @@
 package com.example.bitelog.data.db.entities
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
@@ -14,5 +15,7 @@ data class Product(
     val carbsPer100g: Double? = null,
     val sugarPer100g: Double? = null,
     val fiberPer100g: Double? = null,
-    val category: String? = null
+    val category: String? = null,
+    // Archived instead of deleted so past meals keep their nutrition data.
+    @ColumnInfo(defaultValue = "0") val isArchived: Boolean = false
 )

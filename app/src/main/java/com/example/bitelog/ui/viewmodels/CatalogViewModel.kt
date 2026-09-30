@@ -37,10 +37,12 @@ class CatalogViewModel(private val repository: BiteLogRepository) : ViewModel() 
         }
     }
 
-    fun deleteProduct(product: Product) {
-        viewModelScope.launch {
-            repository.deleteProduct(product)
-        }
+    fun archiveProduct(product: Product) {
+        viewModelScope.launch { repository.archiveProduct(product.id) }
+    }
+
+    fun restoreProduct(product: Product) {
+        viewModelScope.launch { repository.restoreProduct(product.id) }
     }
 
     class Factory(private val repository: BiteLogRepository) : ViewModelProvider.Factory {

@@ -4,8 +4,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.bitelog.data.db.entities.AllergyEpisode
-import com.example.bitelog.data.db.entities.MealLog
-import com.example.bitelog.data.db.entities.WellbeingEntry
 import com.example.bitelog.data.db.relations.MealLogWithItems
 import com.example.bitelog.data.repository.BiteLogRepository
 import kotlinx.coroutines.flow.*
@@ -18,9 +16,6 @@ sealed class HistoryEntry {
 }
 
 class HistoryViewModel(private val repository: BiteLogRepository) : ViewModel() {
-
-    private val _snackbarMessage = MutableStateFlow<String?>(null)
-    val snackbarMessage: StateFlow<String?> = _snackbarMessage.asStateFlow()
 
     val historyEntries: StateFlow<List<HistoryEntry>> = combine(
         repository.getAllMealLogsWithItems(),
@@ -40,50 +35,28 @@ class HistoryViewModel(private val repository: BiteLogRepository) : ViewModel() 
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    fun deleteMealLog(mealLog: MealLog) {
+    fun delete(entry: HistoryEntry) {
         viewModelScope.launch {
-            repository.deleteMealLog(mealLog)
-            _snackbarMessage.value = "Meal deleted"
-        }
-    }
-
-    fun undoDeleteMealLog(mealWithItems: MealLogWithItems) {
-        viewModelScope.launch {
-            val newId = repository.insertMealLog(mealWithItems.mealLog.copy(id = 0))
-            mealWithItems.items.forEach { itemWithProduct ->
-                repository.insertFoodItem(itemWithProduct.foodItem.copy(id = 0, mealLogId = newId))
+            when (entry) {
+                is HistoryEntry.MealEntry -> repository.deleteMealLog(entry.mealWithItems.mealLog)
+                is HistoryEntry.WellbeingEntry -> repository.deleteWellbeingEntry(entry.entry)
+                is HistoryEntry.AllergyEntry -> repository.deleteAllergyEpisode(entry.episode)
             }
         }
     }
 
-    fun deleteWellbeingEntry(entry: WellbeingEntry) {
+    // Re-inserts with the original ids so list keys and edit links stay stable.
+    fun restore(entry: HistoryEntry) {
         viewModelScope.launch {
-            repository.deleteWellbeingEntry(entry)
-            _snackbarMessage.value = "Wellbeing entry deleted"
+            when (entry) {
+                is HistoryEntry.MealEntry -> {
+                    repository.insertMealLog(entry.mealWithItems.mealLog)
+                    entry.mealWithItems.items.forEach { repository.insertFoodItem(it.foodItem) }
+                }
+                is HistoryEntry.WellbeingEntry -> repository.insertWellbeingEntry(entry.entry)
+                is HistoryEntry.AllergyEntry -> repository.insertAllergyEpisode(entry.episode)
+            }
         }
-    }
-
-    fun undoDeleteWellbeingEntry(entry: WellbeingEntry) {
-        viewModelScope.launch {
-            repository.insertWellbeingEntry(entry.copy(id = 0))
-        }
-    }
-
-    fun deleteAllergyEpisode(episode: AllergyEpisode) {
-        viewModelScope.launch {
-            repository.deleteAllergyEpisode(episode)
-            _snackbarMessage.value = "Allergy episode deleted"
-        }
-    }
-
-    fun undoDeleteAllergyEpisode(episode: AllergyEpisode) {
-        viewModelScope.launch {
-            repository.insertAllergyEpisode(episode.copy(id = 0))
-        }
-    }
-
-    fun clearSnackbar() {
-        _snackbarMessage.value = null
     }
 
     class Factory(private val repository: BiteLogRepository) : ViewModelProvider.Factory {

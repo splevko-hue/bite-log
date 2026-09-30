@@ -119,7 +119,7 @@ private fun DateSelector(
                 )
                 if (!isToday) {
                     Text(
-                        text = DateUtils.formatDate(selectedDate),
+                        text = DateUtils.formatWeekday(selectedDate),
                         style = MaterialTheme.typography.bodyMedium,
                         color = OnSurfaceVariant
                     )
@@ -187,7 +187,7 @@ private fun CalorieSummaryCard(macroTotals: MacroTotals) {
                 fontWeight = FontWeight.Bold
             )
             Text(
-                text = "kcal today",
+                text = "kcal",
                 style = MaterialTheme.typography.titleMedium,
                 color = OnSurfaceVariant
             )
@@ -199,8 +199,10 @@ private fun CalorieSummaryCard(macroTotals: MacroTotals) {
 private fun MacroRingChart(macroTotals: MacroTotals) {
     val total = macroTotals.fat + macroTotals.carbs + macroTotals.fiber + macroTotals.protein
 
+    var started by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { started = true }
     val animatedProgress by animateFloatAsState(
-        targetValue = 1f,
+        targetValue = if (started) 1f else 0f,
         animationSpec = tween(durationMillis = 1200, easing = EaseOut),
         label = "ring_anim"
     )

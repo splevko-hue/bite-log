@@ -77,14 +77,8 @@ fun LogHubScreen(
     val dayOfYear = DateUtils.dayOfYear()
     val currentFact = allergyFacts[dayOfYear % allergyFacts.size]
 
-    val todayStart = remember {
-        Calendar.getInstance().apply {
-            set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0)
-            set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
-        }.timeInMillis
-    }
-
     val todayMacros = remember(allEntries) {
+        val todayStart = DateUtils.startOfDay(System.currentTimeMillis())
         allEntries
             .filterIsInstance<HistoryEntry.MealEntry>()
             .filter { it.mealWithItems.mealLog.timestamp >= todayStart }

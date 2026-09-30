@@ -18,7 +18,8 @@ class BiteLogRepository(
     suspend fun getProductById(id: Long): Product? = productDao.getProductById(id)
     suspend fun insertProduct(product: Product): Long = productDao.insert(product)
     suspend fun updateProduct(product: Product) = productDao.update(product)
-    suspend fun deleteProduct(product: Product) = productDao.delete(product)
+    suspend fun archiveProduct(id: Long) = productDao.setArchived(id, true)
+    suspend fun restoreProduct(id: Long) = productDao.setArchived(id, false)
 
     // MealLogs
     fun getAllMealLogs(): Flow<List<MealLog>> = mealLogDao.getAllMealLogs()

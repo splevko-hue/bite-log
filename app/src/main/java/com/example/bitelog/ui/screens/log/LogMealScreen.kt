@@ -1,6 +1,8 @@
 package com.example.bitelog.ui.screens.log
 
 import com.example.bitelog.ui.components.DateTimePickerRow
+import com.example.bitelog.utils.toDecimalOrNull
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -63,11 +65,15 @@ fun LogMealScreen(
     var editingItem by remember { mutableStateOf<PendingFoodItem?>(null) }
     var editingIndex by remember { mutableStateOf(-1) }
     var saveError by remember { mutableStateOf<String?>(null) }
+    var originalTimestamp by remember { mutableStateOf<Long?>(null) }
+    var originalItems by remember { mutableStateOf(listOf<PendingFoodItem>()) }
+    var showDiscardDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(mealLogId) {
         if (mealLogId != null) {
             logViewModel.getMealLogWithItems(mealLogId)?.let { existing ->
                 selectedTimestamp = existing.mealLog.timestamp
+                originalTimestamp = existing.mealLog.timestamp
                 foodItems = existing.items.map { itemWithProduct ->
                     val fi = itemWithProduct.foodItem
                     val product = itemWithProduct.product
@@ -83,12 +89,47 @@ fun LogMealScreen(
                         else null
                     )
                 }
+                originalItems = foodItems
             }
         }
     }
 
     val totalCalories = foodItems.mapNotNull { it.estimatedCalories }.sum()
     val sheetVisible = showBottomSheet || editingItem != null
+    val hasUnsavedChanges = if (isEditing) {
+        originalTimestamp != null && (foodItems != originalItems || selectedTimestamp != originalTimestamp)
+    } else {
+        foodItems.isNotEmpty()
+    }
+
+    val closeSheet = {
+        showBottomSheet = false
+        editingItem = null
+        editingIndex = -1
+    }
+    val requestExit = { if (hasUnsavedChanges) showDiscardDialog = true else onBack() }
+
+    BackHandler(enabled = sheetVisible) { closeSheet() }
+    BackHandler(enabled = !sheetVisible && hasUnsavedChanges) { showDiscardDialog = true }
+
+    if (showDiscardDialog) {
+        AlertDialog(
+            onDismissRequest = { showDiscardDialog = false },
+            containerColor = SurfaceVariant,
+            title = { Text("Discard this meal?", color = OnBackground) },
+            text = { Text("Your changes haven't been saved.", color = OnSurfaceVariant) },
+            confirmButton = {
+                TextButton(onClick = { showDiscardDialog = false; onBack() }) {
+                    Text("Discard", color = ErrorAllergy, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDiscardDialog = false }) {
+                    Text("Keep editing", color = OnSurfaceVariant)
+                }
+            }
+        )
+    }
 
     Scaffold(
         containerColor = Background,
@@ -96,7 +137,7 @@ fun LogMealScreen(
             TopAppBar(
                 title = { Text(if (isEditing) "Edit Meal" else "Log Meal", color = OnBackground) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    IconButton(onClick = requestExit) {
                         Icon(Icons.Filled.ArrowBack, contentDescription = "Back", tint = OnBackground)
                     }
                 },
@@ -239,12 +280,9 @@ fun LogMealScreen(
                         .background(Color.Black.copy(alpha = 0.5f))
                         .clickable(
                             indication = null,
-                            interactionSource = remember { MutableInteractionSource() }
-                        ) {
-                            showBottomSheet = false
-                            editingItem = null
-                            editingIndex = -1
-                        }
+                            interactionSource = remember { MutableInteractionSource() },
+                            onClick = closeSheet
+                        )
                 )
 
                 AddFoodItemSheet(
@@ -261,11 +299,7 @@ fun LogMealScreen(
                             showBottomSheet = false
                         }
                     },
-                    onDismiss = {
-                        showBottomSheet = false
-                        editingItem = null
-                        editingIndex = -1
-                    }
+                    onDismiss = closeSheet
                 )
             }
         }
@@ -357,6 +391,11 @@ private fun AddFoodItemSheet(
         catalogViewModel.setSearchQuery(searchQuery)
     }
 
+    // The catalog ViewModel is shared with the Catalog tab — don't leave our query behind.
+    DisposableEffect(Unit) {
+        onDispose { catalogViewModel.setSearchQuery("") }
+    }
+
     val filteredProducts = if (searchQuery.isBlank()) emptyList() else products
 
     Column(
@@ -382,8 +421,8 @@ private fun AddFoodItemSheet(
         val tryAddItem = {
             val name = if (isManual) manualName else (selectedProduct?.name ?: searchQuery)
             if (name.isNotBlank()) {
-                val weight = weightText.toDoubleOrNull()
-                val calPer100 = if (isManual) manualCalories.toDoubleOrNull()
+                val weight = weightText.toDecimalOrNull()
+                val calPer100 = if (isManual) manualCalories.toDecimalOrNull()
                                 else selectedProduct?.caloriesPer100g
                 val calories = if (calPer100 != null && weight != null) calPer100 * weight / 100.0 else null
                 onAddItem(PendingFoodItem(
@@ -538,8 +577,8 @@ private fun AddFoodItemSheet(
             ),
             shape = RoundedCornerShape(12.dp),
             trailingIcon = {
-                val weight = weightText.toDoubleOrNull()
-                val calPer100 = if (isManual) manualCalories.toDoubleOrNull()
+                val weight = weightText.toDecimalOrNull()
+                val calPer100 = if (isManual) manualCalories.toDecimalOrNull()
                                 else selectedProduct?.caloriesPer100g
                 if (weight != null && calPer100 != null) {
                     Text(

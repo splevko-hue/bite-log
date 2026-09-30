@@ -24,6 +24,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.bitelog.data.db.entities.AllergyEpisode
 import com.example.bitelog.data.db.entities.WellbeingEntry
 import com.example.bitelog.data.db.relations.MealLogWithItems
+import com.example.bitelog.ui.screens.log.wellbeingDimensions
 import com.example.bitelog.ui.theme.*
 import com.example.bitelog.ui.viewmodels.HistoryEntry
 import com.example.bitelog.ui.viewmodels.HistoryViewModel
@@ -43,10 +44,29 @@ fun HistoryScreen(
     val entries by historyViewModel.historyEntries.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val listState = rememberLazyListState()
-    var pendingDeleteEntry by remember { mutableStateOf<HistoryEntry?>(null) }
+    val scope = rememberCoroutineScope()
 
-    LaunchedEffect(entries.size) {
+    // Only on first load, so deleting or restoring an entry doesn't jump the list.
+    LaunchedEffect(entries.isNotEmpty()) {
         if (entries.isNotEmpty()) listState.scrollToItem(entries.size - 1)
+    }
+
+    val onDelete: (HistoryEntry) -> Unit = { entry ->
+        historyViewModel.delete(entry)
+        val label = when (entry) {
+            is HistoryEntry.MealEntry -> "Meal"
+            is HistoryEntry.WellbeingEntry -> "Wellbeing entry"
+            is HistoryEntry.AllergyEntry -> "Allergy entry"
+        }
+        scope.launch {
+            snackbarHostState.currentSnackbarData?.dismiss()
+            val result = snackbarHostState.showSnackbar(
+                message = "$label deleted",
+                actionLabel = "Undo",
+                duration = SnackbarDuration.Short
+            )
+            if (result == SnackbarResult.ActionPerformed) historyViewModel.restore(entry)
+        }
     }
 
     Scaffold(
@@ -114,9 +134,9 @@ fun HistoryScreen(
                     val swipeState = rememberSwipeToDismissBoxState(
                         confirmValueChange = { value ->
                             if (value == SwipeToDismissBoxValue.EndToStart) {
-                                pendingDeleteEntry = entry
-                            }
-                            false // always snap back; deletion is handled by the dialog
+                                onDelete(entry)
+                                true
+                            } else false
                         }
                     )
 
@@ -152,38 +172,6 @@ fun HistoryScreen(
                 }
             }
         }
-    }
-
-    // Confirmation dialog
-    pendingDeleteEntry?.let { entryToDelete ->
-        val label = when (entryToDelete) {
-            is HistoryEntry.MealEntry -> "meal"
-            is HistoryEntry.WellbeingEntry -> "wellbeing entry"
-            is HistoryEntry.AllergyEntry -> "allergy entry"
-        }
-        AlertDialog(
-            onDismissRequest = { pendingDeleteEntry = null },
-            containerColor = androidx.compose.ui.graphics.Color(0xFF1E1E2E),
-            title = { Text("Delete $label?", color = OnBackground) },
-            text = { Text("This cannot be undone.", color = OnSurfaceVariant) },
-            confirmButton = {
-                TextButton(onClick = {
-                    when (entryToDelete) {
-                        is HistoryEntry.MealEntry -> historyViewModel.deleteMealLog(entryToDelete.mealWithItems.mealLog)
-                        is HistoryEntry.WellbeingEntry -> historyViewModel.deleteWellbeingEntry(entryToDelete.entry)
-                        is HistoryEntry.AllergyEntry -> historyViewModel.deleteAllergyEpisode(entryToDelete.episode)
-                    }
-                    pendingDeleteEntry = null
-                }) {
-                    Text("Delete", color = ErrorAllergy, fontWeight = FontWeight.Bold)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { pendingDeleteEntry = null }) {
-                    Text("Cancel", color = OnSurfaceVariant)
-                }
-            }
-        )
     }
 }
 
@@ -280,8 +268,6 @@ private fun WellbeingCard(entry: WellbeingEntry, onClick: () -> Unit) {
         entry.stress, entry.energy, entry.sleepQuality, entry.mood,
         entry.generalWellbeing, entry.physicalActivity, entry.outdoorExposure
     )
-    val labels = listOf("Stress", "Energy", "Sleep", "Mood", "Wellbeing", "Activity", "Outdoor")
-    val colors = listOf(ErrorAllergy, Primary, Tertiary, Secondary, Color(0xFFE91E63), Color(0xFF26C6DA), Color(0xFFFFCA28))
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -320,27 +306,31 @@ private fun WellbeingCard(entry: WellbeingEntry, onClick: () -> Unit) {
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 scores.forEachIndexed { index, score ->
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    val dimension = wellbeingDimensions[index]
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Icon(
+                            dimension.icon,
+                            contentDescription = dimension.label,
+                            tint = dimension.color,
+                            modifier = Modifier.size(16.dp)
+                        )
                         Box(
                             modifier = Modifier
                                 .size(28.dp)
                                 .clip(CircleShape)
-                                .background(colors[index].copy(alpha = 0.3f)),
+                                .background(dimension.color.copy(alpha = 0.3f)),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
                                 score.toString(),
                                 style = MaterialTheme.typography.labelLarge,
-                                color = colors[index],
+                                color = dimension.color,
                                 fontWeight = FontWeight.Bold
                             )
                         }
-                        Text(
-                            labels[index].take(4),
-                            style = MaterialTheme.typography.bodyMedium.copy(fontSize = androidx.compose.ui.unit.TextUnit.Unspecified),
-                            color = OnSurfaceVariant,
-                            modifier = Modifier.widthIn(max = 36.dp)
-                        )
                     }
                 }
             }

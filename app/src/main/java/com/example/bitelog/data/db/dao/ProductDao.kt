@@ -15,13 +15,13 @@ interface ProductDao {
     @Update
     suspend fun update(product: Product)
 
-    @Delete
-    suspend fun delete(product: Product)
+    @Query("UPDATE products SET isArchived = :archived WHERE id = :id")
+    suspend fun setArchived(id: Long, archived: Boolean)
 
-    @Query("SELECT * FROM products ORDER BY name ASC")
+    @Query("SELECT * FROM products WHERE isArchived = 0 ORDER BY name ASC")
     fun getAllProducts(): Flow<List<Product>>
 
-    @Query("SELECT * FROM products WHERE name LIKE '%' || :query || '%' ORDER BY name ASC")
+    @Query("SELECT * FROM products WHERE isArchived = 0 AND name LIKE '%' || :query || '%' ORDER BY name ASC")
     fun searchProducts(query: String): Flow<List<Product>>
 
     @Query("SELECT * FROM products WHERE id = :id")

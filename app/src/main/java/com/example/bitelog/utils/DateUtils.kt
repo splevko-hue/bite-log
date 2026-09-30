@@ -37,6 +37,7 @@ object DateUtils {
     }
 
     fun formatDate(millis: Long): String = dateOnlyFormat.format(Date(millis))
+    fun formatWeekday(millis: Long): String = SimpleDateFormat("EEEE", Locale.getDefault()).format(Date(millis))
     fun formatTime(millis: Long, context: Context): String = timeOnlyFormat(context).format(Date(millis))
     fun formatDateTime(millis: Long, context: Context): String = fullDateTimeFormat(context).format(Date(millis))
 
