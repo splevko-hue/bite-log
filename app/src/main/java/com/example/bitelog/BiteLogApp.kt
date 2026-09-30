@@ -7,6 +7,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import com.example.bitelog.data.DatabaseBackup
 import com.example.bitelog.data.SettingsStore
 import com.example.bitelog.data.db.AppDatabase
+import com.example.bitelog.reminders.ReminderScheduler
 import com.example.bitelog.data.repository.BiteLogRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -16,6 +17,8 @@ class BiteLogApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        // Re-arm reminders in case they were dropped (force stop, reinstall).
+        ReminderScheduler.scheduleAll(this, settings.reminders.value)
         CoroutineScope(Dispatchers.IO).launch {
             val prefs = getSharedPreferences("bitelog", MODE_PRIVATE)
             if (!prefs.getBoolean(KEY_PRESETS_SEEDED, false)) {

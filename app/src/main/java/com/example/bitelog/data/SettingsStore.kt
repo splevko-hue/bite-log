@@ -1,6 +1,8 @@
 package com.example.bitelog.data
 
 import android.content.Context
+import com.example.bitelog.reminders.Reminder
+import com.example.bitelog.reminders.ReminderConfig
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -21,7 +23,25 @@ class SettingsStore(context: Context) {
     private val _goals = MutableStateFlow(loadGoals())
     val goals: StateFlow<NutritionGoals> = _goals.asStateFlow()
 
-    private val _lastBackupAt = MutableStateFlow(prefs.getLong(KEY_LAST_BACKUP, 0L).takeIf { it > 0 })
+    private val _reminders = MutableStateFlow(Reminder.entries.associateWith { loadReminder(it) })
+    val reminders: StateFlow<Map<Reminder, ReminderConfig>> = _reminders.asStateFlow()
+
+    fun updateReminder(reminder: Reminder, config: ReminderConfig) {
+        prefs.edit()
+            .putBoolean("reminder_${reminder.name}_enabled", config.enabled)
+            .putInt("reminder_${reminder.name}_hour", config.hour)
+            .putInt("reminder_${reminder.name}_minute", config.minute)
+            .apply()
+        _reminders.value = _reminders.value + (reminder to config)
+    }
+
+    private fun loadReminder(reminder: Reminder) = ReminderConfig(
+        enabled = prefs.getBoolean("reminder_${reminder.name}_enabled", false),
+        hour = prefs.getInt("reminder_${reminder.name}_hour", reminder.defaultHour),
+        minute = prefs.getInt("reminder_${reminder.name}_minute", reminder.defaultMinute)
+    )
+
+    private val _lastBackupAt =MutableStateFlow(prefs.getLong(KEY_LAST_BACKUP, 0L).takeIf { it > 0 })
     val lastBackupAt: StateFlow<Long?> = _lastBackupAt.asStateFlow()
 
     fun markBackedUp(at: Long = System.currentTimeMillis()) {

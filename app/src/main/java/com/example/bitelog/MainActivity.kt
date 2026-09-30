@@ -26,6 +26,11 @@ import com.example.bitelog.ui.theme.Surface
 import com.example.bitelog.ui.theme.SurfaceVariant
 
 class MainActivity : ComponentActivity() {
+    companion object {
+        const val EXTRA_DESTINATION = "destination"
+        val DEEP_LINK_ROUTES = setOf("log_meal", "log_wellbeing", "log_allergy")
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Dark app: always light status/nav bar icons, regardless of the system theme.
@@ -36,7 +41,7 @@ class MainActivity : ComponentActivity() {
         val app = application as BiteLogApp
         setContent {
             BiteLogTheme {
-                MainScreen(app = app)
+                MainScreen(app = app, destination = intent.getStringExtra(EXTRA_DESTINATION))
             }
         }
     }
@@ -44,8 +49,12 @@ class MainActivity : ComponentActivity() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MainScreen(app: BiteLogApp) {
+fun MainScreen(app: BiteLogApp, destination: String?) {
     val navController = rememberNavController()
+    // Opened from a reminder notification: jump straight to the log screen it's about.
+    LaunchedEffect(destination) {
+        if (destination in MainActivity.DEEP_LINK_ROUTES) navController.navigate(destination!!)
+    }
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
 

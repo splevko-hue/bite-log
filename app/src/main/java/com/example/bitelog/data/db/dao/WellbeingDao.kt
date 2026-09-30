@@ -21,6 +21,9 @@ interface WellbeingDao {
     @Query("SELECT * FROM wellbeing_entries WHERE timestamp BETWEEN :startTime AND :endTime ORDER BY timestamp DESC")
     suspend fun getEntriesInRange(startTime: Long, endTime: Long): List<WellbeingEntry>
 
+    @Query("SELECT COUNT(*) FROM wellbeing_entries WHERE timestamp >= :since")
+    suspend fun countSince(since: Long): Int
+
     @Query("SELECT * FROM wellbeing_entries WHERE id = :id")
     suspend fun getEntryById(id: Long): WellbeingEntry?
 }

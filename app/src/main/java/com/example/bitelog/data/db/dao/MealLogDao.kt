@@ -19,6 +19,9 @@ interface MealLogDao {
     @Query("SELECT * FROM meal_logs ORDER BY timestamp DESC")
     fun getAllMealLogs(): Flow<List<MealLog>>
 
+    @Query("SELECT COUNT(*) FROM meal_logs WHERE timestamp >= :since")
+    suspend fun countSince(since: Long): Int
+
     @Query("SELECT * FROM meal_logs WHERE timestamp BETWEEN :startTime AND :endTime ORDER BY timestamp DESC")
     suspend fun getMealLogsInRange(startTime: Long, endTime: Long): List<MealLog>
 

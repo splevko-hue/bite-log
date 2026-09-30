@@ -1,5 +1,10 @@
 package com.example.bitelog.ui.screens.settings
 
+import android.Manifest
+import android.app.TimePickerDialog
+import android.content.pm.PackageManager
+import android.os.Build
+import android.text.format.DateFormat
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -16,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -24,6 +30,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.bitelog.data.DatabaseBackup
 import com.example.bitelog.data.NutritionGoals
 import com.example.bitelog.data.SettingsStore
+import com.example.bitelog.reminders.Reminder
+import com.example.bitelog.reminders.ReminderConfig
+import com.example.bitelog.reminders.ReminderScheduler
 import com.example.bitelog.ui.theme.*
 import com.example.bitelog.utils.DateUtils
 import com.example.bitelog.utils.toDecimalOrNull
@@ -56,6 +65,37 @@ fun SettingsScreen(
             snackbarHostState.showSnackbar(message)
         }
     }
+    val reminders by settings.reminders.collectAsStateWithLifecycle()
+    var pendingEnable by remember { mutableStateOf<Reminder?>(null) }
+
+    fun setReminder(reminder: Reminder, config: ReminderConfig) {
+        settings.updateReminder(reminder, config)
+        ReminderScheduler.apply(context, reminder, config)
+    }
+
+    val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        val reminder = pendingEnable ?: return@rememberLauncherForActivityResult
+        pendingEnable = null
+        if (granted) {
+            setReminder(reminder, reminders.getValue(reminder).copy(enabled = true))
+        } else {
+            scope.launch {
+                snackbarHostState.showSnackbar("Notifications are blocked for BiteLog. Allow them in system settings to get reminders.")
+            }
+        }
+    }
+
+    fun toggleReminder(reminder: Reminder, enabled: Boolean) {
+        val needsPermission = enabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        if (needsPermission) {
+            pendingEnable = reminder
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            setReminder(reminder, reminders.getValue(reminder).copy(enabled = enabled))
+        }
+    }
+
     val restoreLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
@@ -139,6 +179,41 @@ fun SettingsScreen(
             }
 
             SettingsSection(
+                title = "Reminders",
+                subtitle = "Skipped automatically when you've already logged — a meal in the last 3 hours, or wellbeing today."
+            ) {
+                Reminder.entries.forEach { reminder ->
+                    val config = reminders.getValue(reminder)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Column(Modifier.weight(1f)) {
+                            Text(reminder.label, style = MaterialTheme.typography.bodyLarge, color = OnBackground)
+                            TextButton(
+                                onClick = {
+                                    TimePickerDialog(
+                                        context,
+                                        { _, hour, minute -> setReminder(reminder, config.copy(hour = hour, minute = minute)) },
+                                        config.hour, config.minute, DateFormat.is24HourFormat(context)
+                                    ).show()
+                                },
+                                contentPadding = PaddingValues(0.dp)
+                            ) {
+                                Text(
+                                    formatClock(config.hour, config.minute, context),
+                                    color = if (config.enabled) Primary else OnSurfaceVariant,
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
+                            }
+                        }
+                        Switch(
+                            checked = config.enabled,
+                            onCheckedChange = { toggleReminder(reminder, it) },
+                            colors = SwitchDefaults.colors(checkedTrackColor = Primary, checkedThumbColor = OnPrimary)
+                        )
+                    }
+                }
+            }
+
+            SettingsSection(
                 title = "Backup",
                 subtitle = "Everything BiteLog knows lives only on this phone. Save a backup file to Drive or your computer now and then."
             ) {
@@ -166,6 +241,14 @@ fun SettingsScreen(
             }
         }
     }
+}
+
+private fun formatClock(hour: Int, minute: Int, context: android.content.Context): String {
+    val millis = java.util.Calendar.getInstance().apply {
+        set(java.util.Calendar.HOUR_OF_DAY, hour)
+        set(java.util.Calendar.MINUTE, minute)
+    }.timeInMillis
+    return DateUtils.formatTime(millis, context)
 }
 
 private fun backupDateStamp(): String =

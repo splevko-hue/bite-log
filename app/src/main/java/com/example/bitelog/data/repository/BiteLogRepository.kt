@@ -33,6 +33,8 @@ class BiteLogRepository(
         mealLogDao.getMealLogsWithItemsInRange(startTime, endTime)
     fun getMealLogsWithItemsInRangeFlow(startTime: Long, endTime: Long): Flow<List<MealLogWithItems>> =
         mealLogDao.getMealLogsWithItemsInRangeFlow(startTime, endTime)
+    suspend fun countMealsSince(since: Long): Int = mealLogDao.countSince(since)
+    suspend fun countWellbeingSince(since: Long): Int = wellbeingDao.countSince(since)
     suspend fun insertMealLog(mealLog: MealLog): Long = mealLogDao.insert(mealLog)
     suspend fun updateMealLog(mealLog: MealLog) = mealLogDao.update(mealLog)
     suspend fun deleteMealLog(mealLog: MealLog) = mealLogDao.delete(mealLog)
