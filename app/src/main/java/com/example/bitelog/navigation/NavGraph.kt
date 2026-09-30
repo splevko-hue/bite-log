@@ -16,6 +16,7 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
+import com.example.bitelog.data.DatabaseBackup
 import com.example.bitelog.data.SettingsStore
 import com.example.bitelog.data.repository.BiteLogRepository
 import com.example.bitelog.ui.screens.catalog.AddEditProductScreen
@@ -36,6 +37,7 @@ fun NavGraph(
     navController: NavHostController,
     repository: BiteLogRepository,
     settings: SettingsStore,
+    backup: DatabaseBackup,
     snackbarHostState: SnackbarHostState,
     modifier: Modifier = Modifier
 ) {
@@ -156,6 +158,7 @@ fun NavGraph(
         composable("settings") {
             SettingsScreen(
                 settings = settings,
+                backup = backup,
                 onBack = { navController.popBackStack() }
             )
         }

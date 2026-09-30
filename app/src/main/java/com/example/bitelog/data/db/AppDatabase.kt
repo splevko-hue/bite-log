@@ -13,7 +13,7 @@ import com.example.bitelog.data.db.entities.*
         WellbeingEntry::class,
         AllergyEpisode::class
     ],
-    version = 8,
+    version = AppDatabase.VERSION,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -22,4 +22,9 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun foodItemDao(): FoodItemDao
     abstract fun wellbeingDao(): WellbeingDao
     abstract fun allergyDao(): AllergyDao
+
+    companion object {
+        const val VERSION = 8
+        const val NAME = "bitelog.db"
+    }
 }

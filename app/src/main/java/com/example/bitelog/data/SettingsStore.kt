@@ -21,6 +21,14 @@ class SettingsStore(context: Context) {
     private val _goals = MutableStateFlow(loadGoals())
     val goals: StateFlow<NutritionGoals> = _goals.asStateFlow()
 
+    private val _lastBackupAt = MutableStateFlow(prefs.getLong(KEY_LAST_BACKUP, 0L).takeIf { it > 0 })
+    val lastBackupAt: StateFlow<Long?> = _lastBackupAt.asStateFlow()
+
+    fun markBackedUp(at: Long = System.currentTimeMillis()) {
+        prefs.edit().putLong(KEY_LAST_BACKUP, at).apply()
+        _lastBackupAt.value = at
+    }
+
     fun updateGoals(goals: NutritionGoals) {
         prefs.edit()
             .putFloat(KEY_CALORIES, goals.calories.toFloat())
@@ -56,5 +64,6 @@ class SettingsStore(context: Context) {
         const val KEY_SUGAR = "goal_sugar"
         const val KEY_FIBER = "goal_fiber"
         const val KEY_PROTEIN = "goal_protein"
+        const val KEY_LAST_BACKUP = "last_backup_at"
     }
 }

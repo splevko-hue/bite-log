@@ -96,6 +96,7 @@ fun MainScreen(app: BiteLogApp) {
             navController = navController,
             repository = app.repository,
             settings = app.settings,
+            backup = app.backup,
             snackbarHostState = snackbarHostState,
             modifier = Modifier.padding(paddingValues)
         )
