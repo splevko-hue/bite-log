@@ -11,3 +11,7 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+/icon_concepts/
+/notes/
+/from-notes.md
