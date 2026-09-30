@@ -33,8 +33,9 @@ import com.example.bitelog.utils.DateUtils
 import java.util.*
 import kotlin.math.min
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun NutritionScreen(nutritionViewModel: NutritionViewModel) {
+fun NutritionScreen(nutritionViewModel: NutritionViewModel, onBack: () -> Unit) {
     val selectedDate by nutritionViewModel.selectedDate.collectAsStateWithLifecycle()
     val dailyMeals by nutritionViewModel.dailyMeals.collectAsStateWithLifecycle()
     val macroTotals by nutritionViewModel.macroTotals.collectAsStateWithLifecycle()
@@ -46,43 +47,59 @@ fun NutritionScreen(nutritionViewModel: NutritionViewModel) {
                 todayCal.get(Calendar.DAY_OF_YEAR) == selCal.get(Calendar.DAY_OF_YEAR)
     }
 
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Background),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        item {
-            // Date selector
-            DateSelector(
-                selectedDate = selectedDate,
-                isToday = isToday,
-                onPrevious = { nutritionViewModel.goToPreviousDay() },
-                onNext = { nutritionViewModel.goToNextDay() }
+    Scaffold(
+        containerColor = Background,
+        topBar = {
+            TopAppBar(
+                title = { Text("Nutrition", color = OnBackground) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.Filled.ArrowBack, contentDescription = "Back", tint = OnBackground)
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Surface)
             )
         }
-
-        if (dailyMeals.isEmpty()) {
+    ) { padding ->
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Background)
+                .padding(padding),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
             item {
-                EmptyNutritionState()
-            }
-        } else {
-            item {
-                CalorieSummaryCard(macroTotals = macroTotals)
-            }
-            item {
-                MacroRingChart(macroTotals = macroTotals)
-            }
-            item {
-                Text(
-                    "Meals",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = OnSurfaceVariant
+                // Date selector
+                DateSelector(
+                    selectedDate = selectedDate,
+                    isToday = isToday,
+                    onPrevious = { nutritionViewModel.goToPreviousDay() },
+                    onNext = { nutritionViewModel.goToNextDay() }
                 )
             }
-            items(dailyMeals) { meal ->
-                MealContributionCard(meal = meal)
+
+            if (dailyMeals.isEmpty()) {
+                item {
+                    EmptyNutritionState()
+                }
+            } else {
+                item {
+                    CalorieSummaryCard(macroTotals = macroTotals)
+                }
+                item {
+                    MacroRingChart(macroTotals = macroTotals)
+                }
+                item {
+                    Text(
+                        "Meals",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = OnSurfaceVariant
+                    )
+                }
+                items(dailyMeals) { meal ->
+                    MealContributionCard(meal = meal)
+                }
             }
         }
     }

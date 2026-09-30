@@ -67,6 +67,7 @@ fun LogHubScreen(
     onLogMeal: () -> Unit,
     onLogWellbeing: () -> Unit,
     onLogAllergy: () -> Unit,
+    onOpenNutrition: () -> Unit,
     onEditMeal: (Long) -> Unit,
     onEditWellbeing: (Long) -> Unit,
     onEditAllergy: (Long) -> Unit
@@ -118,7 +119,8 @@ fun LogHubScreen(
 
         DailyNutritionCard(
             modifier = Modifier.padding(horizontal = 16.dp),
-            macros = todayMacros
+            macros = todayMacros,
+            onClick = onOpenNutrition
         )
 
         // Recent Activity
@@ -201,11 +203,12 @@ fun LogHubScreen(
 }
 
 @Composable
-private fun DailyNutritionCard(modifier: Modifier = Modifier, macros: DailyMacros) {
+private fun DailyNutritionCard(modifier: Modifier = Modifier, macros: DailyMacros, onClick: () -> Unit) {
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.Transparent)
+        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+        onClick = onClick
     ) {
         Box(
             modifier = Modifier
@@ -241,12 +244,15 @@ private fun DailyNutritionCard(modifier: Modifier = Modifier, macros: DailyMacro
                             color = Primary.copy(alpha = 0.9f)
                         )
                     }
-                    Text(
-                        if (macros.mealCount == 0) "No meals logged"
-                        else "${macros.mealCount} meal${if (macros.mealCount == 1) "" else "s"}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = OnSurfaceVariant
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            if (macros.mealCount == 0) "No meals logged"
+                            else "${macros.mealCount} meal${if (macros.mealCount == 1) "" else "s"}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = OnSurfaceVariant
+                        )
+                        Icon(Icons.Filled.ChevronRight, contentDescription = "Open nutrition", tint = OnSurfaceVariant, modifier = Modifier.size(18.dp))
+                    }
                 }
 
                 // Calories large display

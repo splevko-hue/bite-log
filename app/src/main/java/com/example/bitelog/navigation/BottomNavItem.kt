@@ -11,13 +11,13 @@ sealed class BottomNavItem(
 ) {
     object Log : BottomNavItem("log", "Log", Icons.Filled.Home)
     object History : BottomNavItem("history", "History", Icons.Filled.History)
-    object Nutrition : BottomNavItem("nutrition", "Nutrition", Icons.Filled.BarChart)
+    object Insights : BottomNavItem("insights", "Insights", Icons.Filled.Insights)
     object Catalog : BottomNavItem("catalog", "Catalog", Icons.Filled.MenuBook)
 }
 
 val bottomNavItems = listOf(
     BottomNavItem.Log,
     BottomNavItem.History,
-    BottomNavItem.Nutrition,
+    BottomNavItem.Insights,
     BottomNavItem.Catalog
 )

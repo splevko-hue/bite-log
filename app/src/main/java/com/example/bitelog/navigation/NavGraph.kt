@@ -18,6 +18,7 @@ import com.example.bitelog.ui.screens.catalog.AddEditProductScreen
 import com.example.bitelog.ui.screens.catalog.CatalogScreen
 import com.example.bitelog.ui.screens.history.ExportScreen
 import com.example.bitelog.ui.screens.history.HistoryScreen
+import com.example.bitelog.ui.screens.insights.InsightsScreen
 import com.example.bitelog.ui.screens.log.LogAllergyScreen
 import com.example.bitelog.ui.screens.log.LogHubScreen
 import com.example.bitelog.ui.screens.log.LogMealScreen
@@ -50,6 +51,7 @@ fun NavGraph(
     val nutritionViewModel: NutritionViewModel = viewModel(factory = NutritionViewModel.Factory(repository))
     val catalogViewModel: CatalogViewModel = viewModel(factory = CatalogViewModel.Factory(repository))
     val exportViewModel: ExportViewModel = viewModel(factory = ExportViewModel.Factory(repository))
+    val insightsViewModel: InsightsViewModel = viewModel(factory = InsightsViewModel.Factory(repository))
 
     NavHost(
         navController = navController,
@@ -63,6 +65,7 @@ fun NavGraph(
                 onLogMeal = { navController.navigate("log_meal") },
                 onLogWellbeing = { navController.navigate("log_wellbeing") },
                 onLogAllergy = { navController.navigate("log_allergy") },
+                onOpenNutrition = { navController.navigate("nutrition") },
                 onEditMeal = { id -> navController.navigate("edit_meal/$id") },
                 onEditWellbeing = { id -> navController.navigate("edit_wellbeing/$id") },
                 onEditAllergy = { id -> navController.navigate("edit_allergy/$id") }
@@ -133,8 +136,17 @@ fun NavGraph(
                 onBack = { navController.popBackStack() }
             )
         }
-        composable(BottomNavItem.Nutrition.route) {
-            NutritionScreen(nutritionViewModel = nutritionViewModel)
+        composable(BottomNavItem.Insights.route) {
+            InsightsScreen(
+                insightsViewModel = insightsViewModel,
+                onEditAllergy = { id -> navController.navigate("edit_allergy/$id") }
+            )
+        }
+        composable("nutrition") {
+            NutritionScreen(
+                nutritionViewModel = nutritionViewModel,
+                onBack = { navController.popBackStack() }
+            )
         }
         composable(BottomNavItem.Catalog.route) {
             CatalogScreen(
