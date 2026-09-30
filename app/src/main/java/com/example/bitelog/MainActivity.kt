@@ -3,6 +3,7 @@ package com.example.bitelog
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -13,11 +14,11 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.bitelog.navigation.NavGraph
 import com.example.bitelog.navigation.bottomNavItems
+import com.example.bitelog.navigation.navigateToTab
 import com.example.bitelog.ui.theme.Background
 import com.example.bitelog.ui.theme.BiteLogTheme
 import com.example.bitelog.ui.theme.Primary
@@ -27,7 +28,11 @@ import com.example.bitelog.ui.theme.SurfaceVariant
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        // Dark app: always light status/nav bar icons, regardless of the system theme.
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+        )
         val app = application as BiteLogApp
         setContent {
             BiteLogTheme {
@@ -73,15 +78,7 @@ fun MainScreen(app: BiteLogApp) {
                             },
                             label = { Text(item.title) },
                             selected = selected,
-                            onClick = {
-                                navController.navigate(item.route) {
-                                    popUpTo(navController.graph.findStartDestination().id) {
-                                        saveState = true
-                                    }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            },
+                            onClick = { navController.navigateToTab(item.route) },
                             colors = NavigationBarItemDefaults.colors(
                                 selectedIconColor = Primary,
                                 selectedTextColor = Primary,
@@ -98,6 +95,7 @@ fun MainScreen(app: BiteLogApp) {
         NavGraph(
             navController = navController,
             repository = app.repository,
+            settings = app.settings,
             snackbarHostState = snackbarHostState,
             modifier = Modifier.padding(paddingValues)
         )

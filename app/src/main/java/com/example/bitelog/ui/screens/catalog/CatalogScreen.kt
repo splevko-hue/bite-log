@@ -128,7 +128,8 @@ fun CatalogScreen(
                     ) {
                         Icon(Icons.Filled.MenuBook, contentDescription = null, tint = OnSurfaceVariant, modifier = Modifier.size(72.dp))
                         Text(
-                            "No products yet.\nTap + to add food to your catalog.",
+                            if (searchQuery.isBlank()) "No products yet.\nTap + to add food to your catalog."
+                            else "Nothing matches \"$searchQuery\".\nTap + to add it.",
                             style = MaterialTheme.typography.titleMedium,
                             color = OnSurfaceVariant,
                             textAlign = TextAlign.Center

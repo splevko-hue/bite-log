@@ -5,6 +5,9 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavGraph.Companion.findStartDestination
 import kotlinx.coroutines.flow.collectLatest
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -13,6 +16,7 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
+import com.example.bitelog.data.SettingsStore
 import com.example.bitelog.data.repository.BiteLogRepository
 import com.example.bitelog.ui.screens.catalog.AddEditProductScreen
 import com.example.bitelog.ui.screens.catalog.CatalogScreen
@@ -24,12 +28,14 @@ import com.example.bitelog.ui.screens.log.LogHubScreen
 import com.example.bitelog.ui.screens.log.LogMealScreen
 import com.example.bitelog.ui.screens.log.LogWellbeingScreen
 import com.example.bitelog.ui.screens.nutrition.NutritionScreen
+import com.example.bitelog.ui.screens.settings.SettingsScreen
 import com.example.bitelog.ui.viewmodels.*
 
 @Composable
 fun NavGraph(
     navController: NavHostController,
     repository: BiteLogRepository,
+    settings: SettingsStore,
     snackbarHostState: SnackbarHostState,
     modifier: Modifier = Modifier
 ) {
@@ -59,13 +65,18 @@ fun NavGraph(
         modifier = modifier
     ) {
         composable(BottomNavItem.Log.route) {
+            val goals by settings.goals.collectAsStateWithLifecycle()
+            val insights by insightsViewModel.insights.collectAsStateWithLifecycle()
             LogHubScreen(
-                logViewModel = logViewModel,
                 historyViewModel = historyViewModel,
+                goals = goals,
+                insights = insights,
                 onLogMeal = { navController.navigate("log_meal") },
                 onLogWellbeing = { navController.navigate("log_wellbeing") },
                 onLogAllergy = { navController.navigate("log_allergy") },
                 onOpenNutrition = { navController.navigate("nutrition") },
+                onOpenInsights = { navController.navigateToTab(BottomNavItem.Insights.route) },
+                onOpenSettings = { navController.navigate("settings") },
                 onEditMeal = { id -> navController.navigate("edit_meal/$id") },
                 onEditWellbeing = { id -> navController.navigate("edit_wellbeing/$id") },
                 onEditAllergy = { id -> navController.navigate("edit_allergy/$id") }
@@ -142,6 +153,12 @@ fun NavGraph(
                 onEditAllergy = { id -> navController.navigate("edit_allergy/$id") }
             )
         }
+        composable("settings") {
+            SettingsScreen(
+                settings = settings,
+                onBack = { navController.popBackStack() }
+            )
+        }
         composable("nutrition") {
             NutritionScreen(
                 nutritionViewModel = nutritionViewModel,
@@ -173,5 +190,13 @@ fun NavGraph(
                 onBack = { navController.popBackStack() }
             )
         }
+    }
+}
+
+fun NavHostController.navigateToTab(route: String) {
+    navigate(route) {
+        popUpTo(graph.findStartDestination().id) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
     }
 }

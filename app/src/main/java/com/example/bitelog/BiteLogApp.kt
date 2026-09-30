@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.room.Room
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import com.example.bitelog.data.SettingsStore
 import com.example.bitelog.data.db.AppDatabase
 import com.example.bitelog.data.repository.BiteLogRepository
 import kotlinx.coroutines.CoroutineScope
@@ -179,6 +180,8 @@ class BiteLogApp : Application() {
         )
         .build()
     }
+
+    val settings: SettingsStore by lazy { SettingsStore(this) }
 
     val repository: BiteLogRepository by lazy {
         BiteLogRepository(

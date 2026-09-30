@@ -4,13 +4,13 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -33,6 +33,15 @@ import androidx.compose.ui.platform.LocalContext
 import com.example.bitelog.utils.DateUtils
 import kotlinx.coroutines.launch
 
+private enum class HistoryFilter(val label: String) { ALL("All"), MEALS("Meals"), WELLBEING("Wellbeing"), ALLERGY("Allergy") }
+
+private fun HistoryFilter.matches(entry: HistoryEntry) = when (this) {
+    HistoryFilter.ALL -> true
+    HistoryFilter.MEALS -> entry is HistoryEntry.MealEntry
+    HistoryFilter.WELLBEING -> entry is HistoryEntry.WellbeingEntry
+    HistoryFilter.ALLERGY -> entry is HistoryEntry.AllergyEntry
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HistoryScreen(
@@ -44,18 +53,13 @@ fun HistoryScreen(
 ) {
     val entries by historyViewModel.historyEntries.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
-    val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
-
-    // Only on first load, so deleting or restoring an entry doesn't jump the list.
-    LaunchedEffect(entries.isNotEmpty()) {
-        if (entries.isNotEmpty()) listState.scrollToItem(entries.size - 1)
-    }
+    var filter by rememberSaveable { mutableStateOf(HistoryFilter.ALL) }
 
     val onDelete: (HistoryEntry) -> Unit = { entry ->
         historyViewModel.delete(entry)
         val label = when (entry) {
-            is HistoryEntry.MealEntry -> "Meal"
+            is HistoryEntry.MealEntry -> DateUtils.mealLabel(entry.timestamp)
             is HistoryEntry.WellbeingEntry -> "Wellbeing entry"
             is HistoryEntry.AllergyEntry -> "Allergy entry"
         }
@@ -85,93 +89,119 @@ fun HistoryScreen(
             )
         }
     ) { padding ->
-        if (entries.isEmpty()) {
+        val all = entries ?: return@Scaffold
+        val visible = all.filter { filter.matches(it) }
+        val byDay = visible.groupBy { DateUtils.startOfDay(it.timestamp) }
+
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Background)
+                .padding(padding)
+                .padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(vertical = 16.dp)
+        ) {
+            item(key = "filters") {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    HistoryFilter.entries.forEach { f ->
+                        FilterChip(
+                            selected = filter == f,
+                            onClick = { filter = f },
+                            label = { Text(f.label) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = Primary.copy(alpha = 0.2f),
+                                selectedLabelColor = Primary,
+                                labelColor = OnSurfaceVariant
+                            )
+                        )
+                    }
+                }
+            }
+
+            if (visible.isEmpty()) {
+                item(key = "empty") {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 64.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        Icon(Icons.Filled.History, contentDescription = null, tint = OnSurfaceVariant, modifier = Modifier.size(64.dp))
+                        Text(
+                            if (all.isEmpty()) "Nothing logged yet.\nStart from the Log tab."
+                            else "No ${filter.label.lowercase()} entries yet.",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = OnSurfaceVariant,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                }
+            }
+
+            byDay.forEach { (day, dayEntries) ->
+                item(key = "day_$day") {
+                    Text(
+                        DateUtils.formatDayHeader(day),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = OnSurfaceVariant,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(top = 8.dp)
+                    )
+                }
+                items(items = dayEntries, key = { it.key }) { entry ->
+                    SwipeableHistoryEntry(
+                        entry = entry,
+                        onDelete = { onDelete(entry) },
+                        onClick = {
+                            when (entry) {
+                                is HistoryEntry.MealEntry -> onEditMeal(entry.mealWithItems.mealLog.id)
+                                is HistoryEntry.WellbeingEntry -> onEditWellbeing(entry.entry.id)
+                                is HistoryEntry.AllergyEntry -> onEditAllergy(entry.episode.id)
+                            }
+                        }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SwipeableHistoryEntry(entry: HistoryEntry, onDelete: () -> Unit, onClick: () -> Unit) {
+    SwipeToDismissBox(
+        state = rememberSwipeToDismissBoxState(
+            confirmValueChange = { value ->
+                if (value == SwipeToDismissBoxValue.EndToStart) {
+                    onDelete()
+                    true
+                } else false
+            }
+        ),
+        backgroundContent = {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(Background)
-                    .padding(padding),
-                contentAlignment = Alignment.Center
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(ErrorAllergy.copy(alpha = 0.2f)),
+                contentAlignment = Alignment.CenterEnd
             ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    Icon(
-                        Icons.Filled.Restaurant,
-                        contentDescription = null,
-                        tint = OnSurfaceVariant,
-                        modifier = Modifier.size(72.dp)
-                    )
-                    Text(
-                        "Nothing logged yet.\nStart tracking!",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = OnSurfaceVariant,
-                        textAlign = TextAlign.Center
-                    )
-                }
+                Icon(
+                    Icons.Filled.Delete,
+                    contentDescription = "Delete",
+                    tint = ErrorAllergy,
+                    modifier = Modifier.padding(end = 24.dp)
+                )
             }
-        } else {
-            LazyColumn(
-                state = listState,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Background)
-                    .padding(padding)
-                    .padding(horizontal = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                contentPadding = PaddingValues(vertical = 16.dp)
-            ) {
-                items(
-                    items = entries,
-                    key = { entry ->
-                        when (entry) {
-                            is HistoryEntry.MealEntry -> "meal_${entry.mealWithItems.mealLog.id}"
-                            is HistoryEntry.WellbeingEntry -> "wellbeing_${entry.entry.id}"
-                            is HistoryEntry.AllergyEntry -> "allergy_${entry.episode.id}"
-                        }
-                    }
-                ) { entry ->
-                    val swipeState = rememberSwipeToDismissBoxState(
-                        confirmValueChange = { value ->
-                            if (value == SwipeToDismissBoxValue.EndToStart) {
-                                onDelete(entry)
-                                true
-                            } else false
-                        }
-                    )
-
-                    SwipeToDismissBox(
-                            state = swipeState,
-                            backgroundContent = {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .clip(RoundedCornerShape(16.dp))
-                                        .background(ErrorAllergy.copy(alpha = 0.2f)),
-                                    contentAlignment = Alignment.CenterEnd
-                                ) {
-                                    Icon(
-                                        Icons.Filled.Delete,
-                                        contentDescription = "Delete",
-                                        tint = ErrorAllergy,
-                                        modifier = Modifier.padding(end = 24.dp)
-                                    )
-                                }
-                            },
-                            enableDismissFromStartToEnd = false
-                        ) {
-                            when (entry) {
-                                is HistoryEntry.MealEntry -> MealCard(entry.mealWithItems,
-                                    onClick = { onEditMeal(entry.mealWithItems.mealLog.id) })
-                                is HistoryEntry.WellbeingEntry -> WellbeingCard(entry.entry,
-                                    onClick = { onEditWellbeing(entry.entry.id) })
-                                is HistoryEntry.AllergyEntry -> AllergyCard(entry.episode,
-                                    onClick = { onEditAllergy(entry.episode.id) })
-                            }
-                        }
-                }
-            }
+        },
+        enableDismissFromStartToEnd = false
+    ) {
+        when (entry) {
+            is HistoryEntry.MealEntry -> MealCard(entry.mealWithItems, onClick)
+            is HistoryEntry.WellbeingEntry -> WellbeingCard(entry.entry, onClick)
+            is HistoryEntry.AllergyEntry -> AllergyCard(entry.episode, onClick)
         }
     }
 }
@@ -205,7 +235,7 @@ private fun MealCard(mealWithItems: MealLogWithItems, onClick: () -> Unit) {
                             .background(Primary)
                     )
                     Text(
-                        text = DateUtils.formatTimestamp(mealWithItems.mealLog.timestamp, context),
+                        text = DateUtils.formatTime(mealWithItems.mealLog.timestamp, context),
                         style = MaterialTheme.typography.bodyMedium,
                         color = OnSurfaceVariant
                     )
@@ -288,7 +318,7 @@ private fun WellbeingCard(entry: WellbeingEntry, onClick: () -> Unit) {
                         .background(Secondary)
                 )
                 Text(
-                    DateUtils.formatTimestamp(entry.timestamp, context),
+                    DateUtils.formatTime(entry.timestamp, context),
                     style = MaterialTheme.typography.bodyMedium,
                     color = OnSurfaceVariant
                 )
@@ -376,7 +406,7 @@ private fun AllergyCard(episode: AllergyEpisode, onClick: () -> Unit) {
                         fontWeight = FontWeight.SemiBold
                     )
                     Text(
-                        DateUtils.formatTimestamp(episode.startTime, context),
+                        DateUtils.formatTime(episode.startTime, context),
                         style = MaterialTheme.typography.bodyMedium,
                         color = OnSurfaceVariant
                     )

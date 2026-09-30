@@ -32,6 +32,7 @@ import com.example.bitelog.ui.theme.*
 import com.example.bitelog.ui.viewmodels.CatalogViewModel
 import com.example.bitelog.utils.NutritionLabelScanner
 import com.example.bitelog.utils.toDecimalOrNull
+import com.example.bitelog.utils.toInputText
 import java.io.File
 
 val categories = listOf("dairy", "grain", "meat", "fruit", "vegetable", "restaurant", "other")
@@ -50,14 +51,14 @@ fun AddEditProductScreen(
 
     var name by remember(existingProduct) { mutableStateOf(existingProduct?.name ?: "") }
     var category by remember(existingProduct) { mutableStateOf(existingProduct?.category ?: "other") }
-    var calories by remember(existingProduct) { mutableStateOf(existingProduct?.caloriesPer100g?.toString() ?: "") }
-    var protein by remember(existingProduct) { mutableStateOf(existingProduct?.proteinPer100g?.toString() ?: "") }
-    var fat by remember(existingProduct) { mutableStateOf(existingProduct?.fatPer100g?.toString() ?: "") }
-    var saturatedFat by remember(existingProduct) { mutableStateOf(existingProduct?.saturatedFatPer100g?.toString() ?: "") }
-    var carbs by remember(existingProduct) { mutableStateOf(existingProduct?.carbsPer100g?.toString() ?: "") }
-    var sugar by remember(existingProduct) { mutableStateOf(existingProduct?.sugarPer100g?.toString() ?: "") }
-    var fiber by remember(existingProduct) { mutableStateOf(existingProduct?.fiberPer100g?.toString() ?: "") }
-    var serving by remember(existingProduct) { mutableStateOf(existingProduct?.servingGrams?.toString() ?: "") }
+    var calories by remember(existingProduct) { mutableStateOf(existingProduct?.caloriesPer100g?.toInputText() ?: "") }
+    var protein by remember(existingProduct) { mutableStateOf(existingProduct?.proteinPer100g?.toInputText() ?: "") }
+    var fat by remember(existingProduct) { mutableStateOf(existingProduct?.fatPer100g?.toInputText() ?: "") }
+    var saturatedFat by remember(existingProduct) { mutableStateOf(existingProduct?.saturatedFatPer100g?.toInputText() ?: "") }
+    var carbs by remember(existingProduct) { mutableStateOf(existingProduct?.carbsPer100g?.toInputText() ?: "") }
+    var sugar by remember(existingProduct) { mutableStateOf(existingProduct?.sugarPer100g?.toInputText() ?: "") }
+    var fiber by remember(existingProduct) { mutableStateOf(existingProduct?.fiberPer100g?.toInputText() ?: "") }
+    var serving by remember(existingProduct) { mutableStateOf(existingProduct?.servingGrams?.toInputText() ?: "") }
     var nameError by remember { mutableStateOf(false) }
     var categoryExpanded by remember { mutableStateOf(false) }
     var isScanning by remember { mutableStateOf(false) }

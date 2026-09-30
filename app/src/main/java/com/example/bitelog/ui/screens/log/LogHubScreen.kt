@@ -27,7 +27,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.bitelog.ui.theme.*
 import com.example.bitelog.ui.viewmodels.HistoryEntry
 import com.example.bitelog.ui.viewmodels.HistoryViewModel
-import com.example.bitelog.ui.viewmodels.LogViewModel
+import com.example.bitelog.data.NutritionGoals
+import com.example.bitelog.utils.InsightsCalculator
+import com.example.bitelog.utils.InsightsResult
 import com.example.bitelog.utils.DateUtils
 import java.util.Calendar
 
@@ -62,25 +64,26 @@ private data class DailyMacros(
 
 @Composable
 fun LogHubScreen(
-    logViewModel: LogViewModel,
     historyViewModel: HistoryViewModel,
+    goals: NutritionGoals,
+    insights: InsightsResult?,
     onLogMeal: () -> Unit,
     onLogWellbeing: () -> Unit,
     onLogAllergy: () -> Unit,
     onOpenNutrition: () -> Unit,
+    onOpenInsights: () -> Unit,
+    onOpenSettings: () -> Unit,
     onEditMeal: (Long) -> Unit,
     onEditWellbeing: (Long) -> Unit,
     onEditAllergy: (Long) -> Unit
 ) {
     val context = LocalContext.current
     val allEntries by historyViewModel.historyEntries.collectAsStateWithLifecycle()
-    val recentEntries = remember(allEntries) { allEntries.takeLast(10).asReversed() }
-    val dayOfYear = DateUtils.dayOfYear()
-    val currentFact = allergyFacts[dayOfYear % allergyFacts.size]
+    val recentEntries = remember(allEntries) { allEntries.orEmpty().take(10) }
 
     val todayMacros = remember(allEntries) {
         val todayStart = DateUtils.startOfDay(System.currentTimeMillis())
-        allEntries
+        allEntries.orEmpty()
             .filterIsInstance<HistoryEntry.MealEntry>()
             .filter { it.mealWithItems.mealLog.timestamp >= todayStart }
             .fold(DailyMacros()) { acc, entry ->
@@ -90,12 +93,8 @@ fun LogHubScreen(
                         (item.product?.let(getter) ?: 0.0) * (item.foodItem.weightGrams ?: 0.0) / 100.0
                     }
                 }
-                val calTotal = items.sumOf { item ->
-                    (item.product?.caloriesPer100g ?: item.foodItem.caloriesPer100g ?: 0.0) *
-                        (item.foodItem.weightGrams ?: 0.0) / 100.0
-                }
                 acc.copy(
-                    calories     = acc.calories     + calTotal,
+                    calories     = acc.calories     + entry.mealWithItems.totalCalories,
                     fat          = acc.fat          + w { it.fatPer100g },
                     saturatedFat = acc.saturatedFat + w { it.saturatedFatPer100g },
                     carbs        = acc.carbs        + w { it.carbsPer100g },
@@ -115,95 +114,124 @@ fun LogHubScreen(
             .padding(vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        FactHeaderCard(modifier = Modifier.padding(horizontal = 16.dp), fact = currentFact)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 16.dp, end = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text("Today", style = MaterialTheme.typography.headlineSmall, color = OnBackground, fontWeight = FontWeight.Bold)
+                Text(
+                    "${DateUtils.formatWeekday(System.currentTimeMillis())}, ${DateUtils.formatDate(System.currentTimeMillis())}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = OnSurfaceVariant
+                )
+            }
+            IconButton(onClick = onOpenSettings) {
+                Icon(Icons.Filled.Settings, contentDescription = "Settings", tint = OnSurfaceVariant)
+            }
+        }
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            QuickActionButton(Modifier.weight(1f), "Meal", Icons.Filled.Restaurant, Primary, onLogMeal)
+            QuickActionButton(Modifier.weight(1f), "Wellbeing", Icons.Filled.FavoriteBorder, Secondary, onLogWellbeing)
+            QuickActionButton(Modifier.weight(1f), "Allergy", Icons.Filled.Warning, ErrorAllergy, onLogAllergy)
+        }
+
+        InsightHeaderCard(
+            modifier = Modifier.padding(horizontal = 16.dp),
+            insights = insights,
+            onClick = onOpenInsights
+        )
 
         DailyNutritionCard(
             modifier = Modifier.padding(horizontal = 16.dp),
             macros = todayMacros,
+            goals = goals,
             onClick = onOpenNutrition
         )
 
-        // Recent Activity
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+        if (allEntries != null) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
                     text = "Recent Activity",
                     style = MaterialTheme.typography.titleMedium,
                     color = OnSurfaceVariant,
-                    fontWeight = FontWeight.SemiBold
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(horizontal = 16.dp)
                 )
-                if (recentEntries.isNotEmpty()) {
-                    Text(
-                        text = "${allEntries.size} total",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = OnSurfaceVariant.copy(alpha = 0.6f)
-                    )
-                }
-            }
-
-            if (recentEntries.isEmpty()) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(SurfaceVariant)
-                        .padding(20.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        "Nothing logged yet — tap an action below to start",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = OnSurfaceVariant,
-                        textAlign = TextAlign.Center
-                    )
-                }
-            } else {
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    items(recentEntries) { entry ->
-                        RecentActivityCard(
-                            entry = entry,
-                            context = context,
-                            onClick = {
-                                when (entry) {
-                                    is HistoryEntry.MealEntry -> onEditMeal(entry.mealWithItems.mealLog.id)
-                                    is HistoryEntry.WellbeingEntry -> onEditWellbeing(entry.entry.id)
-                                    is HistoryEntry.AllergyEntry -> onEditAllergy(entry.episode.id)
-                                }
-                            }
+                if (recentEntries.isEmpty()) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(SurfaceVariant)
+                            .padding(20.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            "Nothing logged yet — tap Meal, Wellbeing or Allergy above to start",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = OnSurfaceVariant,
+                            textAlign = TextAlign.Center
                         )
+                    }
+                } else {
+                    LazyRow(
+                        contentPadding = PaddingValues(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        items(recentEntries, key = { it.key }) { entry ->
+                            RecentActivityCard(
+                                entry = entry,
+                                context = context,
+                                onClick = {
+                                    when (entry) {
+                                        is HistoryEntry.MealEntry -> onEditMeal(entry.mealWithItems.mealLog.id)
+                                        is HistoryEntry.WellbeingEntry -> onEditWellbeing(entry.entry.id)
+                                        is HistoryEntry.AllergyEntry -> onEditAllergy(entry.episode.id)
+                                    }
+                                }
+                            )
+                        }
                     }
                 }
             }
         }
-
-        // Compact action buttons
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 32.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly
-        ) {
-            CompactActionButton("Meal",      Icons.Filled.Restaurant,     Primary,      onLogMeal)
-            CompactActionButton("Wellbeing", Icons.Filled.FavoriteBorder, Secondary,    onLogWellbeing)
-            CompactActionButton("Allergy",   Icons.Filled.Warning,        ErrorAllergy, onLogAllergy)
-        }
-
-        Spacer(modifier = Modifier.height(8.dp))
     }
 }
 
 @Composable
-private fun DailyNutritionCard(modifier: Modifier = Modifier, macros: DailyMacros, onClick: () -> Unit) {
+private fun QuickActionButton(
+    modifier: Modifier,
+    label: String,
+    icon: ImageVector,
+    color: Color,
+    onClick: () -> Unit
+) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(16.dp))
+            .background(color.copy(alpha = 0.14f))
+            .clickable(onClick = onClick)
+            .padding(vertical = 14.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(26.dp))
+        Text(label, style = MaterialTheme.typography.labelLarge, color = OnBackground)
+    }
+}
+
+@Composable
+private fun DailyNutritionCard(modifier: Modifier = Modifier, macros: DailyMacros, goals: NutritionGoals, onClick: () -> Unit) {
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
@@ -256,7 +284,7 @@ private fun DailyNutritionCard(modifier: Modifier = Modifier, macros: DailyMacro
                 }
 
                 // Calories large display
-                val calPct = (macros.calories / 2500.0).coerceIn(0.0, 1.0)
+                val calPct = (macros.calories / goals.calories).coerceIn(0.0, 1.0)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -269,7 +297,7 @@ private fun DailyNutritionCard(modifier: Modifier = Modifier, macros: DailyMacro
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        "${"%.0f".format(calPct * 100)}% of 2500",
+                        "${"%.0f".format(calPct * 100)}% of ${"%.0f".format(goals.calories)}",
                         style = MaterialTheme.typography.bodyMedium,
                         color = if (calPct >= 1.0) ErrorAllergy else Primary,
                         fontWeight = FontWeight.SemiBold
@@ -283,12 +311,12 @@ private fun DailyNutritionCard(modifier: Modifier = Modifier, macros: DailyMacro
                 )
 
                 // Macro rows
-                MacroRow("Fat",       macros.fat,           70.0, Color(0xFF26C6DA),    unit = "g")
-                MacroRow("Sat. Fat",  macros.saturatedFat,  22.0, ErrorAllergy,         unit = "g", isLimit = true, indent = true)
-                MacroRow("Carbs",     macros.carbs,        300.0, Tertiary,             unit = "g")
-                MacroRow("Sugar",     macros.sugar,         50.0, Color(0xFFFF8A65),    unit = "g", isLimit = true, indent = true)
-                MacroRow("Fiber",     macros.fiber,         32.0, Color(0xFFFFCA28),    unit = "g")
-                MacroRow("Protein",   macros.protein,      150.0, Secondary,            unit = "g")
+                MacroRow("Fat",       macros.fat,          goals.fat, Color(0xFF26C6DA),    unit = "g")
+                MacroRow("Sat. Fat",  macros.saturatedFat, goals.saturatedFat, ErrorAllergy,         unit = "g", isLimit = true, indent = true)
+                MacroRow("Carbs",     macros.carbs,        goals.carbs, Tertiary,             unit = "g")
+                MacroRow("Sugar",     macros.sugar,        goals.sugar, Color(0xFFFF8A65),    unit = "g", isLimit = true, indent = true)
+                MacroRow("Fiber",     macros.fiber,        goals.fiber, Color(0xFFFFCA28),    unit = "g")
+                MacroRow("Protein",   macros.protein,      goals.protein, Secondary,            unit = "g")
             }
         }
     }
@@ -366,40 +394,6 @@ private fun MacroProgressBar(progress: Float, color: Color, height: Dp = 4.dp) {
                 .fillMaxHeight()
                 .clip(RoundedCornerShape(50))
                 .background(color)
-        )
-    }
-}
-
-@Composable
-private fun CompactActionButton(
-    label: String,
-    icon: ImageVector,
-    color: Color,
-    onClick: () -> Unit
-) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Box(
-            modifier = Modifier
-                .size(64.dp)
-                .clip(CircleShape)
-                .background(color.copy(alpha = 0.15f))
-                .clickable(onClick = onClick),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = label,
-                tint = color,
-                modifier = Modifier.size(28.dp)
-            )
-        }
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium,
-            color = OnSurfaceVariant
         )
     }
 }
@@ -516,50 +510,80 @@ private data class RecentCardData(
     val timestamp: String
 )
 
+// Personal finding from Insights when there is one; a general tip only while nothing is logged.
 @Composable
-private fun FactHeaderCard(modifier: Modifier = Modifier, fact: String) {
+private fun InsightHeaderCard(modifier: Modifier = Modifier, insights: InsightsResult?, onClick: () -> Unit) {
+    val topSuspect = insights?.suspects?.firstOrNull()
+    val lastReaction = insights?.recentReactions?.firstOrNull()?.episode
+    val (title, body, italic) = when {
+        topSuspect != null -> Triple(
+            "Possible trigger",
+            "${topSuspect.name}: a reaction followed ${topSuspect.timesFollowedByReaction} of " +
+                "${topSuspect.timesEaten} times you ate it within ${insights.windowHours} h.",
+            false
+        )
+        insights != null && insights.reactionCount > 0 && !insights.hasEnoughData -> Triple(
+            "Insights",
+            "${insights.reactionCount} of ${InsightsCalculator.MIN_REACTIONS} reactions logged. " +
+                "Keep logging meals — possible triggers show up after ${InsightsCalculator.MIN_REACTIONS}.",
+            false
+        )
+        lastReaction != null -> Triple(
+            "Insights",
+            "Last reaction ${daysAgoText(lastReaction.startTime)}. Nothing stands out as a trigger yet.",
+            false
+        )
+        else -> Triple("Tip", allergyFacts[DateUtils.dayOfYear() % allergyFacts.size], true)
+    }
+
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.Transparent)
+        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+        onClick = onClick
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(
-                    brush = Brush.linearGradient(
-                        colors = listOf(Color(0xFF1A1030), Color(0xFF0E1A20))
-                    ),
+                    brush = Brush.linearGradient(colors = listOf(Color(0xFF1A1030), Color(0xFF0E1A20))),
                     shape = RoundedCornerShape(16.dp)
                 )
                 .padding(20.dp)
         ) {
-            Column {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Icon(
-                        imageVector = Icons.Filled.Lightbulb,
+                        if (topSuspect != null) Icons.Filled.Search else Icons.Filled.Insights,
                         contentDescription = null,
-                        tint = Tertiary,
+                        tint = if (topSuspect != null) ErrorAllergy else Tertiary,
                         modifier = Modifier.size(18.dp)
                     )
                     Text(
-                        text = "Daily Insight",
+                        title,
                         style = MaterialTheme.typography.labelLarge,
-                        color = Tertiary
+                        color = if (topSuspect != null) ErrorAllergy else Tertiary,
+                        modifier = Modifier.weight(1f)
                     )
+                    Icon(Icons.Filled.ChevronRight, contentDescription = "Open insights", tint = OnSurfaceVariant, modifier = Modifier.size(18.dp))
                 }
-                Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = fact,
+                    body,
                     style = MaterialTheme.typography.bodyLarge,
                     color = OnBackground,
-                    fontStyle = FontStyle.Italic,
+                    fontStyle = if (italic) FontStyle.Italic else FontStyle.Normal,
                     lineHeight = 22.sp
                 )
             }
         }
+    }
+}
+
+private fun daysAgoText(millis: Long): String {
+    val days = ((DateUtils.startOfDay(System.currentTimeMillis()) - DateUtils.startOfDay(millis)) / 86_400_000L).toInt()
+    return when (days) {
+        0 -> "today"
+        1 -> "yesterday"
+        else -> "$days days ago"
     }
 }

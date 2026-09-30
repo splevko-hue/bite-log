@@ -37,6 +37,19 @@ object DateUtils {
     }
 
     fun formatDate(millis: Long): String = dateOnlyFormat.format(Date(millis))
+    fun formatDayHeader(millis: Long): String {
+        val cal = Calendar.getInstance().apply { timeInMillis = millis }
+        val today = Calendar.getInstance()
+        val yesterday = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, -1) }
+        return when {
+            isSameDay(cal, today) -> "Today"
+            isSameDay(cal, yesterday) -> "Yesterday"
+            cal.get(Calendar.YEAR) == today.get(Calendar.YEAR) ->
+                SimpleDateFormat("EEEE, MMM d", Locale.getDefault()).format(Date(millis))
+            else -> SimpleDateFormat("EEEE, MMM d, yyyy", Locale.getDefault()).format(Date(millis))
+        }
+    }
+
     fun formatWeekday(millis: Long): String = SimpleDateFormat("EEEE", Locale.getDefault()).format(Date(millis))
     fun formatTime(millis: Long, context: Context): String = timeOnlyFormat(context).format(Date(millis))
     fun formatDateTime(millis: Long, context: Context): String = fullDateTimeFormat(context).format(Date(millis))

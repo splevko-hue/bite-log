@@ -1,5 +1,7 @@
 <resources>
-    <style name="Theme.BiteLog" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+    <!-- The app is dark-only; a DayNight parent made the launch window white in light mode. -->
+    <style name="Theme.BiteLog" parent="Theme.MaterialComponents.NoActionBar">
+        <item name="android:windowBackground">@color/bitelog_background</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>

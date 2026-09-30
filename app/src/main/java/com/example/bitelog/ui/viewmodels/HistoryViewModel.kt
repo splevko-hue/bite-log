@@ -10,30 +10,39 @@ import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 
 sealed class HistoryEntry {
-    data class MealEntry(val mealWithItems: MealLogWithItems) : HistoryEntry()
-    data class WellbeingEntry(val entry: com.example.bitelog.data.db.entities.WellbeingEntry) : HistoryEntry()
-    data class AllergyEntry(val episode: AllergyEpisode) : HistoryEntry()
+    abstract val timestamp: Long
+
+    data class MealEntry(val mealWithItems: MealLogWithItems) : HistoryEntry() {
+        override val timestamp get() = mealWithItems.mealLog.timestamp
+    }
+    data class WellbeingEntry(val entry: com.example.bitelog.data.db.entities.WellbeingEntry) : HistoryEntry() {
+        override val timestamp get() = entry.timestamp
+    }
+    data class AllergyEntry(val episode: AllergyEpisode) : HistoryEntry() {
+        override val timestamp get() = episode.startTime
+    }
+
+    val key: String
+        get() = when (this) {
+            is MealEntry -> "meal_${mealWithItems.mealLog.id}"
+            is WellbeingEntry -> "wellbeing_${entry.id}"
+            is AllergyEntry -> "allergy_${episode.id}"
+        }
 }
 
 class HistoryViewModel(private val repository: BiteLogRepository) : ViewModel() {
 
-    val historyEntries: StateFlow<List<HistoryEntry>> = combine(
+    // Newest first. null until the first load finishes, so screens don't flash an empty state.
+    val historyEntries: StateFlow<List<HistoryEntry>?> = combine(
         repository.getAllMealLogsWithItems(),
         repository.getAllWellbeingEntries(),
         repository.getAllAllergyEpisodes()
     ) { meals, wellbeings, allergies ->
-        val entries = mutableListOf<HistoryEntry>()
-        entries.addAll(meals.map { HistoryEntry.MealEntry(it) })
-        entries.addAll(wellbeings.map { HistoryEntry.WellbeingEntry(it) })
-        entries.addAll(allergies.map { HistoryEntry.AllergyEntry(it) })
-        entries.sortedBy { entry ->
-            when (entry) {
-                is HistoryEntry.MealEntry -> entry.mealWithItems.mealLog.timestamp
-                is HistoryEntry.WellbeingEntry -> entry.entry.timestamp
-                is HistoryEntry.AllergyEntry -> entry.episode.startTime
-            }
-        }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+        (meals.map { HistoryEntry.MealEntry(it) } +
+            wellbeings.map { HistoryEntry.WellbeingEntry(it) } +
+            allergies.map { HistoryEntry.AllergyEntry(it) })
+            .sortedByDescending { it.timestamp }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     fun delete(entry: HistoryEntry) {
         viewModelScope.launch {
